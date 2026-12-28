@@ -404,6 +404,8 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 [data-theme="dark"] .dday-input{color-scheme:dark}
 .dday-hint{font-size:11.5px;color:var(--text-muted);margin-top:6px;line-height:1.5}
 .dday-err{font-size:12px;color:#d85a30;min-height:16px;margin-top:4px}
+.dday-check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--text-primary);cursor:pointer;user-select:none}
+.dday-check input{width:20px;height:20px;accent-color:var(--ink);margin:0;flex-shrink:0}
 .sched-chip.active-dday{background:var(--ink);border-color:var(--ink);color:var(--surface-2);font-weight:600}
 </style>
 </head>
@@ -492,16 +494,16 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
       <div class="sched-section">
         <div class="sched-section-label">날짜</div>
         <input class="dday-input" id="dday-date" type="date">
+        <label class="dday-check"><input type="checkbox" id="dday-from1" onchange="toggleDdayFrom1()"><span>이 날부터 1일로 세기</span></label>
       </div>
-      <div class="sched-section">
+      <div class="sched-section" id="dday-type-wrap">
         <div class="sched-section-label">종류</div>
         <div class="sched-chips">
           <button class="sched-chip" id="dday-type-once" onclick="selectDdayType('once')">D-day</button>
           <button class="sched-chip" id="dday-type-yearly" onclick="selectDdayType('yearly')">매년 반복</button>
-          <button class="sched-chip" id="dday-type-count" onclick="selectDdayType('count')">며칠째 세기</button>
         </div>
-        <div class="dday-hint" id="dday-type-hint"></div>
       </div>
+      <div class="dday-hint" id="dday-type-hint"></div>
       <div class="dday-err" id="dday-err"></div>
       <button class="sched-save-btn" id="dday-save-btn" onclick="saveDday()">저장</button>
       <button class="sched-delete-btn" id="dday-delete-btn" onclick="deleteDday()" style="display:none">이 D-day 삭제</button>
@@ -1616,7 +1618,7 @@ let ddayMidnightTimer=null;
 const DDAY_HINTS={
   once:'남은 날을 D-12처럼 세요. 날짜가 지나면 D+3처럼 지난 날을 세요.',
   yearly:'생일·기념일처럼 매년 돌아오는 날이에요. 다음 그날까지 남은 날을 세요.',
-  count:'사귄 날처럼 그날부터 며칠째인지 세요. 그날이 1일째예요.'
+  count:'\'오늘부터 1일\'처럼 고른 날이 1일째예요. 다음 100일 단위 기념일까지 남은 날도 같이 보여요.'
 };
 function ddayParse(str){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||'');
@@ -1642,7 +1644,10 @@ function ddayCalc(item,today){
   if(item.type==='count'){
     const n=ddayDiff(today,base)+1;
     if(n<1){const left=1-n;return{num:'D-'+left,cls:left<=7?'soon':'',sort:[0,left],target:base,extra:'시작 전'};}
-    return{num:n.toLocaleString('ko-KR')+'일째',cls:'count',sort:[1,-n],target:base,extra:''};
+    const ms=n%100===0?n:Math.ceil(n/100)*100; // 다음(또는 오늘) 100일 단위
+    const msLeft=ms-n;
+    const extra=msLeft===0?'오늘 '+ms.toLocaleString('ko-KR')+'일':(ms.toLocaleString('ko-KR')+'일까지 D-'+msLeft);
+    return{num:n.toLocaleString('ko-KR')+'일째',cls:msLeft===0?'today':'count',sort:[1,-n],target:base,extra};
   }
   if(item.type==='yearly'){
     let t=ddayYearDate(base,today.getFullYear());
@@ -1676,10 +1681,10 @@ function renderDdays(){
     el.innerHTML='<div class="dday-empty">아직 D-day가 없어요.<br>오른쪽 위 + 를 눌러 기념일이나 여행 날짜를 넣어 보세요.</div>';
     return;
   }
-  const typeTxt={once:'',yearly:'매년',count:'시작일'};
+  const typeTxt={once:'',yearly:'매년',count:''};
   el.innerHTML=rows.map(({it,c})=>{
     const showDate=it.type==='count'?ddayParse(it.date):c.target;
-    const sub=[ddayFmt(showDate),typeTxt[it.type]||'',c.extra].filter(Boolean).join(' · ');
+    const sub=[ddayFmt(showDate)+(it.type==='count'?'부터':''),typeTxt[it.type]||'',c.extra].filter(Boolean).join(' · ');
     return `<div class="dday-row" onclick="openDdayModal('${escHtml(it.id)}')">
       <div class="dday-info"><div class="dday-name">${escHtml(it.name)}</div><div class="dday-sub">${sub}</div></div>
       <span class="dday-num ${c.cls}">${c.num}</span>
@@ -1702,9 +1707,17 @@ function subscribeDdays(){
   scheduleDdayMidnight();
 }
 function selectDdayType(t){
+  // t: 'once' | 'yearly' | 'count'(= 이 날부터 1일로 세기 체크)
   ddayTypeSel=DDAY_HINTS[t]?t:'once';
-  ['once','yearly','count'].forEach(k=>document.getElementById('dday-type-'+k).classList.toggle('active-dday',k===ddayTypeSel));
+  const from1=ddayTypeSel==='count';
+  document.getElementById('dday-from1').checked=from1;
+  document.getElementById('dday-type-wrap').style.display=from1?'none':'';
+  if(!from1)window._ddayChipType=ddayTypeSel;
+  ['once','yearly'].forEach(k=>document.getElementById('dday-type-'+k).classList.toggle('active-dday',k===ddayTypeSel));
   document.getElementById('dday-type-hint').textContent=DDAY_HINTS[ddayTypeSel];
+}
+function toggleDdayFrom1(){
+  selectDdayType(document.getElementById('dday-from1').checked?'count':(window._ddayChipType||'once'));
 }
 function openDdayModal(id){
   const it=id?ddayList.find(x=>x.id===id):null;
@@ -1713,6 +1726,7 @@ function openDdayModal(id){
   document.getElementById('dday-name').value=it?it.name:'';
   const t=ddayToday();
   document.getElementById('dday-date').value=it?it.date:(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'));
+  window._ddayChipType='once';
   selectDdayType(it?it.type:'once');
   document.getElementById('dday-err').textContent='';
   document.getElementById('dday-delete-btn').style.display=it?'block':'none';
