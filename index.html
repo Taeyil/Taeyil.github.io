@@ -379,6 +379,32 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .sched-memo-label-wife{color:#b0306a!important}
 [data-theme="dark"] .sched-memo-label-mine{color:#a9cdf7!important}
 [data-theme="dark"] .sched-memo-label-wife{color:#f5b3cc!important}
+/* ── D-day ── */
+.dday-wrap{width:100%;max-width:400px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;padding:14px 14px 10px;box-shadow:var(--shadow);margin-bottom:1rem}
+.dday-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dday-title{font-family:var(--serif);font-size:17px;font-weight:600;color:var(--text-primary)}
+.dday-add{width:32px;height:32px;border-radius:50%;border:1px solid var(--gold);background:var(--gold-soft);color:var(--ink);font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0}
+.dday-add:active{transform:scale(.94)}
+.dday-list{display:flex;flex-direction:column}
+.dday-row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--border);cursor:pointer;user-select:none}
+.dday-row:first-child{border-top:none}
+.dday-row:active{opacity:.7}
+.dday-info{flex:1;min-width:0}
+.dday-name{font-size:14px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dday-sub{font-size:11.5px;color:var(--text-muted);margin-top:2px}
+.dday-num{flex-shrink:0;font-size:15px;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--surface-0);border:1px solid var(--border);color:var(--text-primary);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.dday-num.soon{background:var(--ink);border-color:var(--ink);color:var(--surface-2)}
+.dday-num.today{background:linear-gradient(135deg,#c9a869,#a8854a);border-color:#a8854a;color:#fff}
+.dday-num.past{color:var(--text-secondary)}
+.dday-num.count{background:var(--gold-soft);border-color:var(--gold);color:var(--text-primary)}
+.dday-empty{font-size:12.5px;color:var(--text-muted);text-align:center;padding:14px 0 10px;line-height:1.6}
+.dday-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:15px;font-family:inherit;background:var(--surface-0);color:var(--text-primary);-webkit-appearance:none;appearance:none;min-height:42px}
+.dday-input::-webkit-date-and-time-value{text-align:left}
+.dday-input:focus{outline:none;border-color:var(--gold)}
+[data-theme="dark"] .dday-input{color-scheme:dark}
+.dday-hint{font-size:11.5px;color:var(--text-muted);margin-top:6px;line-height:1.5}
+.dday-err{font-size:12px;color:#d85a30;min-height:16px;margin-top:4px}
+.sched-chip.active-dday{background:var(--ink);border-color:var(--ink);color:var(--surface-2);font-weight:600}
 </style>
 </head>
 <body>
@@ -403,6 +429,15 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
       <div class="cal-dow sat">토</div>
     </div>
     <div class="cal-grid" id="cal-body"></div>
+  </div>
+
+  <!-- D-day -->
+  <div class="dday-wrap">
+    <div class="dday-head">
+      <span class="dday-title">D-day</span>
+      <button class="dday-add" onclick="openDdayModal()" aria-label="D-day 추가">+</button>
+    </div>
+    <div class="dday-list" id="dday-list"><div class="dday-empty">불러오는 중...</div></div>
   </div>
 
   <!-- 일정 모달 -->
@@ -440,6 +475,36 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
       </div>
       <button class="sched-save-btn" onclick="saveSchedModal()">저장</button>
       <button class="sched-delete-btn" onclick="deleteSchedModal()">이 날 일정 삭제</button>
+    </div>
+  </div>
+
+  <!-- D-day 모달 -->
+  <div class="sched-modal-bg" id="dday-modal">
+    <div class="sched-modal">
+      <div class="sched-modal-title">
+        <span id="dday-modal-title">D-day 추가</span>
+        <button onclick="closeDdayModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#888">✕</button>
+      </div>
+      <div class="sched-section">
+        <div class="sched-section-label">이름</div>
+        <input class="dday-input" id="dday-name" type="text" maxlength="30" placeholder="예) 일본 여행, 결혼기념일">
+      </div>
+      <div class="sched-section">
+        <div class="sched-section-label">날짜</div>
+        <input class="dday-input" id="dday-date" type="date">
+      </div>
+      <div class="sched-section">
+        <div class="sched-section-label">종류</div>
+        <div class="sched-chips">
+          <button class="sched-chip" id="dday-type-once" onclick="selectDdayType('once')">D-day</button>
+          <button class="sched-chip" id="dday-type-yearly" onclick="selectDdayType('yearly')">매년 반복</button>
+          <button class="sched-chip" id="dday-type-count" onclick="selectDdayType('count')">며칠째 세기</button>
+        </div>
+        <div class="dday-hint" id="dday-type-hint"></div>
+      </div>
+      <div class="dday-err" id="dday-err"></div>
+      <button class="sched-save-btn" id="dday-save-btn" onclick="saveDday()">저장</button>
+      <button class="sched-delete-btn" id="dday-delete-btn" onclick="deleteDday()" style="display:none">이 D-day 삭제</button>
     </div>
   </div>
 
@@ -1538,7 +1603,153 @@ function initCal(){
   calDb=makeDb('shared_');
   renderCal();
   subscribeSchedules();
+  subscribeDdays();
 }
+
+// ── D-day ──────────────────────────────
+// 저장: shared_ddays/<id> = {id,name,date:'YYYY-MM-DD',type:'once'|'yearly'|'count',createdAt,updatedAt}
+let ddayList=[];
+let unsubDday=null;
+let ddayEditId=null;
+let ddayTypeSel='once';
+let ddayMidnightTimer=null;
+const DDAY_HINTS={
+  once:'남은 날을 D-12처럼 세요. 날짜가 지나면 D+3처럼 지난 날을 세요.',
+  yearly:'생일·기념일처럼 매년 돌아오는 날이에요. 다음 그날까지 남은 날을 세요.',
+  count:'사귄 날처럼 그날부터 며칠째인지 세요. 그날이 1일째예요.'
+};
+function ddayParse(str){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||'');
+  if(!m)return null;
+  const d=new Date(+m[1],+m[2]-1,+m[3]);
+  if(d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])return null;
+  return d;
+}
+function ddayToday(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+function ddayDiff(a,b){ // a-b 일수
+  return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/86400000);
+}
+function ddayYearDate(base,year){ // 2/29는 평년에 2/28
+  const m=base.getMonth(),d=base.getDate();
+  const last=new Date(year,m+1,0).getDate();
+  return new Date(year,m,Math.min(d,last));
+}
+function ddayCalc(item,today){
+  // 반환: {num:'D-12', cls, sort, target(Date), extra}
+  const base=ddayParse(item.date);
+  if(!base)return null;
+  today=today||ddayToday();
+  if(item.type==='count'){
+    const n=ddayDiff(today,base)+1;
+    if(n<1){const left=1-n;return{num:'D-'+left,cls:left<=7?'soon':'',sort:[0,left],target:base,extra:'시작 전'};}
+    return{num:n.toLocaleString('ko-KR')+'일째',cls:'count',sort:[1,-n],target:base,extra:''};
+  }
+  if(item.type==='yearly'){
+    let t=ddayYearDate(base,today.getFullYear());
+    if(ddayDiff(t,today)<0)t=ddayYearDate(base,today.getFullYear()+1);
+    const left=ddayDiff(t,today);
+    const yrs=t.getFullYear()-base.getFullYear();
+    return{num:left===0?'D-DAY':'D-'+left,cls:left===0?'today':(left<=7?'soon':''),sort:[0,left],target:t,extra:yrs>0?yrs+'주년':''};
+  }
+  const left=ddayDiff(base,today);
+  if(left>0)return{num:'D-'+left,cls:left<=7?'soon':'',sort:[0,left],target:base,extra:''};
+  if(left===0)return{num:'D-DAY',cls:'today',sort:[0,0],target:base,extra:''};
+  return{num:'D+'+(-left),cls:'past',sort:[2,-left],target:base,extra:''};
+}
+function ddayFmt(d){
+  const w=['일','월','화','수','목','금','토'][d.getDay()];
+  return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')+' ('+w+')';
+}
+function ddaySorted(list,today){
+  return list.map(it=>({it,c:ddayCalc(it,today)})).filter(x=>x.c).sort((a,b)=>{
+    // 다가오는 것(가까운 순) → 며칠째(오래된 순) → 지난 D-day(최근 순)
+    if(a.c.sort[0]!==b.c.sort[0])return a.c.sort[0]-b.c.sort[0];
+    if(a.c.sort[1]!==b.c.sort[1])return a.c.sort[1]-b.c.sort[1];
+    return (a.it.createdAt||0)-(b.it.createdAt||0);
+  });
+}
+function renderDdays(){
+  const el=document.getElementById('dday-list');
+  if(!el)return;
+  const rows=ddaySorted(ddayList);
+  if(!rows.length){
+    el.innerHTML='<div class="dday-empty">아직 D-day가 없어요.<br>오른쪽 위 + 를 눌러 기념일이나 여행 날짜를 넣어 보세요.</div>';
+    return;
+  }
+  const typeTxt={once:'',yearly:'매년',count:'시작일'};
+  el.innerHTML=rows.map(({it,c})=>{
+    const showDate=it.type==='count'?ddayParse(it.date):c.target;
+    const sub=[ddayFmt(showDate),typeTxt[it.type]||'',c.extra].filter(Boolean).join(' · ');
+    return `<div class="dday-row" onclick="openDdayModal('${escHtml(it.id)}')">
+      <div class="dday-info"><div class="dday-name">${escHtml(it.name)}</div><div class="dday-sub">${sub}</div></div>
+      <span class="dday-num ${c.cls}">${c.num}</span>
+    </div>`;
+  }).join('');
+}
+function scheduleDdayMidnight(){
+  if(ddayMidnightTimer)clearTimeout(ddayMidnightTimer);
+  const n=new Date();
+  const next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,5);
+  ddayMidnightTimer=setTimeout(()=>{renderDdays();scheduleDdayMidnight();},next-n);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderDdays();scheduleDdayMidnight();}});
+function subscribeDdays(){
+  if(unsubDday){unsubDday();unsubDday=null;}
+  unsubDday=calDb.collection('ddays').onSnapshot(snap=>{
+    ddayList=snap.docs.filter(d=>d.exists).map(d=>d.data()).filter(x=>x&&x.id&&x.date);
+    renderDdays();
+  },e=>{console.error('dday',e);const el=document.getElementById('dday-list');if(el&&!ddayList.length)el.innerHTML='<div class="dday-empty">D-day를 불러오지 못했어요. 새로고침해 주세요.</div>';});
+  scheduleDdayMidnight();
+}
+function selectDdayType(t){
+  ddayTypeSel=DDAY_HINTS[t]?t:'once';
+  ['once','yearly','count'].forEach(k=>document.getElementById('dday-type-'+k).classList.toggle('active-dday',k===ddayTypeSel));
+  document.getElementById('dday-type-hint').textContent=DDAY_HINTS[ddayTypeSel];
+}
+function openDdayModal(id){
+  const it=id?ddayList.find(x=>x.id===id):null;
+  ddayEditId=it?it.id:null;
+  document.getElementById('dday-modal-title').textContent=it?'D-day 수정':'D-day 추가';
+  document.getElementById('dday-name').value=it?it.name:'';
+  const t=ddayToday();
+  document.getElementById('dday-date').value=it?it.date:(t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'));
+  selectDdayType(it?it.type:'once');
+  document.getElementById('dday-err').textContent='';
+  document.getElementById('dday-delete-btn').style.display=it?'block':'none';
+  document.getElementById('dday-save-btn').disabled=false;
+  document.getElementById('dday-modal').classList.add('open');
+}
+function closeDdayModal(){
+  document.getElementById('dday-modal').classList.remove('open');
+  ddayEditId=null;
+}
+async function saveDday(){
+  const name=document.getElementById('dday-name').value.trim();
+  const date=document.getElementById('dday-date').value;
+  const err=document.getElementById('dday-err');
+  if(!name){err.textContent='이름을 적어 주세요.';return;}
+  if(!ddayParse(date)){err.textContent='날짜를 골라 주세요.';return;}
+  if(!calDb){err.textContent='아직 연결 중이에요. 잠시 후 다시 눌러 주세요.';return;}
+  const orig=ddayEditId?ddayList.find(x=>x.id===ddayEditId):null;
+  const id=orig?orig.id:('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const btn=document.getElementById('dday-save-btn');
+  btn.disabled=true;err.textContent='';
+  try{
+    await calDb.doc(`ddays/${id}`).set({id,name,date,type:ddayTypeSel,createdAt:orig?(orig.createdAt||Date.now()):Date.now(),updatedAt:Date.now()});
+    closeDdayModal();
+  }catch(e){console.error('D-day 저장 실패:',e);err.textContent='저장하지 못했어요. 인터넷 연결을 확인해 주세요.';}
+  finally{btn.disabled=false;}
+}
+async function deleteDday(){
+  if(!ddayEditId||!calDb)return;
+  const it=ddayList.find(x=>x.id===ddayEditId);
+  if(!confirm(`'${it?it.name:'이 D-day'}'를 지울까요?`))return;
+  try{
+    await calDb.doc(`ddays/${ddayEditId}`).delete();
+    closeDdayModal();
+  }catch(e){console.error('D-day 삭제 실패:',e);document.getElementById('dday-err').textContent='지우지 못했어요. 인터넷 연결을 확인해 주세요.';}
+}
+document.getElementById('dday-modal').addEventListener('click',function(e){if(e.target===this)closeDdayModal();});
 
 // 모달 배경 클릭 닫기
 document.getElementById('sched-modal').addEventListener('click',function(e){if(e.target===this)closeSchedModal();});
