@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>태일❤️솔현 HOME</title>
+<link rel="apple-touch-icon" href="/cal-icon/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/cal-icon/favicon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap">
 <style>
@@ -385,7 +387,7 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 <div id="screen-main">
   <div class="hero">
     <h1>태일❤️솔현 HOME</h1>
-    <p>사용할 가계부를 선택해 주세요</p>
+    <p>둘이 함께 보는 캘린더</p>
   </div>
   <button onclick="toggleDark()" id="main-dark-btn" style="position:fixed;top:12px;right:12px;background:var(--surface-2,#fff);border:0.5px solid var(--border,#d8d6ce);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:16px;z-index:10">🌙</button>
   <!-- 일정표 -->
@@ -441,24 +443,6 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
     </div>
   </div>
 
-  <div class="main-cards">
-    <div class="main-card" onclick="openApp('shared')">
-      <div class="main-icon" style="background:#e1f5ee">👫</div>
-      <div class="main-info">
-        <div class="main-title">공용 가계부</div>
-        <div class="main-desc">둘이 함께 쓰는 공용 내역</div>
-      </div>
-      <span class="main-arrow">›</span>
-    </div>
-    <div class="main-card" onclick="openTravel()">
-      <div class="main-icon" style="background:#e8f4fd">✈️</div>
-      <div class="main-info">
-        <div class="main-title">여행 플랜</div>
-        <div class="main-desc">여행 일정, 숙박, 예산 관리</div>
-      </div>
-      <span class="main-arrow">›</span>
-    </div>
-  </div>
 
 </div>
 
