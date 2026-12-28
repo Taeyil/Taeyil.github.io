@@ -368,6 +368,15 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .cal-cell.holiday.today .cal-day{background:#e02f2f;color:#fff!important}
 [data-theme="dark"] .cal-cell.holiday .cal-day{color:#ff6b6b!important}
 [data-theme="dark"] .cal-cell.holiday.today .cal-day{background:#e02f2f;color:#fff!important}
+/* 작성자별 메모: 태일=파랑, 솔현=분홍 테두리 */
+.badge-memo-mine{background:#e6efff;color:#1d4f8f;font-size:8px;box-shadow:0 0 0 1px #9dbcf0 inset}
+.badge-memo-wife{background:#fdeef3;color:#b0306a;font-size:8px;box-shadow:0 0 0 1px #f0a9c4 inset}
+[data-theme="dark"] .badge-memo-mine{background:#14304f;color:#a9cdf7;box-shadow:0 0 0 1px #3d6aa3 inset}
+[data-theme="dark"] .badge-memo-wife{background:#3a1c2b;color:#f5b3cc;box-shadow:0 0 0 1px #8a3e5e inset}
+.sched-memo-label-mine{color:#1d4f8f!important}
+.sched-memo-label-wife{color:#b0306a!important}
+[data-theme="dark"] .sched-memo-label-mine{color:#a9cdf7!important}
+[data-theme="dark"] .sched-memo-label-wife{color:#f5b3cc!important}
 </style>
 </head>
 <body>
@@ -416,8 +425,16 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
         </div>
       </div>
       <div class="sched-section">
-        <div class="sched-section-label">📝 메모</div>
-        <textarea class="sched-memo-input" id="sched-memo" rows="2" placeholder="공용 메모를 입력해주세요"></textarea>
+        <div class="sched-section-label sched-memo-label-mine">👨 태일 메모</div>
+        <textarea class="sched-memo-input" id="sched-memo-mine" rows="2" placeholder="태일 일정·메모"></textarea>
+      </div>
+      <div class="sched-section">
+        <div class="sched-section-label sched-memo-label-wife">👩 솔현 메모</div>
+        <textarea class="sched-memo-input" id="sched-memo-wife" rows="2" placeholder="솔현 일정·메모"></textarea>
+      </div>
+      <div class="sched-section" id="sched-memo-legacy-wrap" style="display:none">
+        <div class="sched-section-label">📝 예전 메모 (작성자 없음)</div>
+        <textarea class="sched-memo-input" id="sched-memo" rows="2" placeholder="비우고 저장하면 지워져요"></textarea>
       </div>
       <button class="sched-save-btn" onclick="saveSchedModal()">저장</button>
       <button class="sched-delete-btn" onclick="deleteSchedModal()">이 날 일정 삭제</button>
@@ -1342,7 +1359,7 @@ function getMySchedule(date){
 }
 
 let calYear=new Date().getFullYear(), calMonth=new Date().getMonth();
-let schedData={}; // {dateStr: {wife:'',memo:''}}
+let schedData={}; // {dateStr: {wife:'',memo:'',memoMine:'',memoWife:'',special:false}}
 let schedModal_date=null;
 let calDb=null;
 let unsubSched=null;
@@ -1380,7 +1397,8 @@ function renderCal(){
 
     const isSpecial = !!data.special;
     const bothOff = myS==='휴무' && !isSpecial && data && (data.wife==='off'||data.wife==='leave');
-    const hasMemo = data && typeof data.memo==='string' && data.memo.trim().length>0;
+    const _nz=v=>typeof v==='string' && v.trim().length>0;
+    const hasMemo = !!data && (_nz(data.memo) || _nz(data.memoMine) || _nz(data.memoWife));
 
     const cell=document.createElement('div');
     let cls='cal-cell';
@@ -1432,7 +1450,10 @@ function renderCal(){
       dayEl.insertAdjacentElement('afterend',hEl);
     }
     // 메모
-    if(data.memo){const memo=document.createElement('span');memo.className='cal-badge badge-memo';memo.textContent=data.memo;cell.appendChild(memo);}
+    // 메모: 태일(👨) / 솔현(👩) / 예전 메모(작성자 없음)
+    if(_nz(data.memoMine)){const mm=document.createElement('span');mm.className='cal-badge badge-memo-mine';mm.textContent='👨'+data.memoMine;cell.appendChild(mm);}
+    if(_nz(data.memoWife)){const mw=document.createElement('span');mw.className='cal-badge badge-memo-wife';mw.textContent='👩'+data.memoWife;cell.appendChild(mw);}
+    if(_nz(data.memo)){const memo=document.createElement('span');memo.className='cal-badge badge-memo';memo.textContent=data.memo;cell.appendChild(memo);}
 
     body.appendChild(cell);
   }
@@ -1450,7 +1471,11 @@ function openSchedModal(dateStr,d,m,y){
   window._specialSel=!!data.special;
   document.getElementById('chip-special').className='sched-chip'+(window._specialSel?' active-special':'');
   // 메모
-  document.getElementById('sched-memo').value=data.memo||'';
+  document.getElementById('sched-memo-mine').value=data.memoMine||'';
+  document.getElementById('sched-memo-wife').value=data.memoWife||'';
+  const legacy=(typeof data.memo==='string')?data.memo:'';
+  document.getElementById('sched-memo').value=legacy;
+  document.getElementById('sched-memo-legacy-wrap').style.display=legacy.trim()?'':'none';
   document.getElementById('sched-modal').classList.add('open');
 }
 
@@ -1494,12 +1519,15 @@ async function saveSchedModal(){
   if(!schedModal_date||!calDb)return;
   const wife=window._wifeSelected||'';
   const memo=document.getElementById('sched-memo').value.trim();
+  const memoMine=document.getElementById('sched-memo-mine').value.trim();
+  const memoWife=document.getElementById('sched-memo-wife').value.trim();
   const special=!!window._specialSel;
   const dateKey=schedModal_date;
   closeSchedModal();
   try{
-    // memo 없으면 null로 명확히 저장 (빈 문자열로 인한 테두리 오표시 방지)
-    await calDb.doc(`schedules/${dateKey}`).set({date:dateKey,wife,memo:memo||null,special,updatedAt:Date.now()});
+    // 메모 없으면 null로 명확히 저장 (빈 문자열로 인한 테두리 오표시 방지)
+    // memo = 작성자 없는 예전 메모, memoMine = 태일, memoWife = 솔현
+    await calDb.doc(`schedules/${dateKey}`).set({date:dateKey,wife,memo:memo||null,memoMine:memoMine||null,memoWife:memoWife||null,special,updatedAt:Date.now()});
   }catch(e){console.error('저장 실패:',e.message);}
 }
 
