@@ -131,14 +131,6 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 .daynav span{font-size:13px;font-weight:600;min-width:64px;text-align:center}
 .tl .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;flex:none}
 
-/* kick */
-.kick{text-align:center;padding:4px 0}
-.kick .count{font-size:52px;font-weight:800;letter-spacing:-1px;color:var(--pink);line-height:1.1}
-.kick .tm{color:var(--sub);font-size:13px;margin-bottom:14px}
-.kick-btn{width:120px;height:120px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#f6b4a6,var(--pink));color:#fff;font-size:17px;font-weight:800;box-shadow:0 8px 24px rgba(226,130,111,.35);transition:transform .08s}
-.kick-btn:active{transform:scale(.94)}
-.kick-act{display:flex;gap:8px;justify-content:center;margin-top:16px}
-
 /* chart */
 .chart{width:100%;height:120px;display:block;margin:2px 0 6px}
 
@@ -164,7 +156,7 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 .bars text{font-size:10px;fill:#a89e98;font-family:inherit}
 .bars .hit{fill:transparent;cursor:pointer}
 
-/* week, contraction, extra logs */
+/* week, extra logs */
 .hero-next{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;margin-top:14px;border:0;background:rgba(255,255,255,.7);border-radius:12px;padding:10px 12px;font-size:13.5px;text-align:left;color:var(--ink)}
 .hero-next span:last-child{color:var(--pink);font-weight:700;white-space:nowrap}
 .info{margin:0;padding:0;list-style:none}
@@ -176,14 +168,6 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 .links .linkbtn.gray{color:var(--sub);font-weight:500}
 .preset.now{background:var(--pink-soft);border-style:solid;border-color:transparent}
 .sub-h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.gain{margin:0 0 12px;background:var(--soft);border-radius:14px;padding:11px 12px;font-size:13.5px}
-.gain .track{position:relative;height:8px;border-radius:9px;background:#e6ddd6;margin:9px 0 5px;overflow:hidden}
-.gain .band{position:absolute;top:0;bottom:0;background:#bfd9c8}
-.gain .fill{position:absolute;top:0;bottom:0;left:0;background:var(--pink);border-radius:9px}
-.gain .s{font-size:12px;color:var(--sub);word-break:keep-all}
-.ct-btn{width:100%;border:0;border-radius:16px;padding:18px;font-size:17px;font-weight:800;color:#fff;background:var(--pink)}
-.ct-btn.on{background:var(--blue)}
-.ct-btn small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:2px}
 .alert{background:var(--pink-soft);color:#a24a3a;border-radius:14px;padding:12px;font-size:14px;margin-top:12px;word-break:keep-all}
 .alert b{display:block;margin-bottom:2px}
 .fine{font-size:12px;color:var(--sub);margin-top:10px;word-break:keep-all}
@@ -310,13 +294,12 @@ const PRESETS = [
 
 // 주차별 안내. 아래 SOURCES 를 읽고 우리말로 새로 적은 것
 const SOURCES = [
-  ['정상임신관리', '질병관리청 국가건강정보포털 · 검사 시기, 체중, 병원에 갈 때', 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=7019'],
-  ['자연분만과정', '질병관리청 국가건강정보포털 · 진통 간격, 병원에 갈 때', 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6534'],
+  ['정상임신관리', '질병관리청 국가건강정보포털 · 검사 시기, 병원에 갈 때', 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=7019'],
+  ['자연분만과정', '질병관리청 국가건강정보포털 · 병원에 갈 때', 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6534'],
   ['소아 발열 대처법', '질병관리청 국가건강정보포털 · 아기 체온', 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=6951'],
   ['임산부 정기 건강진단 기준', '모자보건법 시행규칙 별표 1 · 검진 간격', 'https://www.law.go.kr/LSW/flDownload.do?gubun=&flSeq=46432965'],
   ['임신 주별 발달', 'MSD 매뉴얼 · 아기의 변화', 'https://www.msdmanuals.com/ko/home/multimedia/table/%EC%9E%84%EC%8B%A0-%EC%A3%BC%EB%B3%84'],
   ['Fetal development', '미국 국립의학도서관 MedlinePlus · 아기의 변화', 'https://medlineplus.gov/ency/article/002398.htm'],
-  ['임신 중 체중 증가', 'MSD 매뉴얼 · 체질량지수별 권장 체중', 'https://www.msdmanuals.com/ko/home/multimedia/table/%EC%9E%84%EC%8B%A0-%EC%A4%91-%EC%B2%B4%EC%A4%91-%EC%A6%9D%EA%B0%80'],
   ['임신기 근로시간 단축', '법제처 찾기쉬운 생활법령정보', 'https://www.easylaw.go.kr/CSA/template/hwp/csm/2855/2-1-1-2/parsed/content.view.html'],
   ['배우자 출산전후휴가', '고용노동부 · 2026년 9월 18일부터', 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19964'],
   ['산모·신생아 건강관리 지원', '법제처 찾기쉬운 생활법령정보', 'https://www.easylaw.go.kr/CSA/template/hwp/csm/735/3-3-2-14/parsed/content.view.html'],
@@ -340,7 +323,6 @@ const CARE = [ // [시작 주, 끝 주, 글]
   [4, 12, '엽산을 챙겨 먹을 때예요. 철분제는 아직 안 먹어도 돼요.'],
   [13, 15, '철분제는 임신 4개월까지는 안 먹어도 돼요.'],
   [16, 18, '철분제를 언제부터 먹을지 다음 검진 때 물어보세요.'],
-  [19, 23, '태동은 보통 20주쯤부터 느껴져요.'],
   [24, 36, '손발이나 얼굴이 갑자기 심하게 부으면 병원에서 혈압을 확인해 보세요.'],
   [37, 45, '언제든 병원에 갈 수 있게 가방을 챙겨 두세요.'],
 ];
@@ -351,7 +333,6 @@ const SUPPORT = [
   {k:'helper', t:'산모·신생아 건강관리(산후도우미)', from:-40, to:60, note:'소득 기준이 있어요. 보건소나 복지로에서 신청'},
 ];
 const DANGER = ['피가 나요', '물 같은 것이 흘러요 (양수일 수 있어요)', '배가 아프거나 규칙적으로 뭉쳐요', '손발이나 얼굴이 갑자기 심하게 부어요', '느껴지던 아기 움직임이 줄었어요'];
-const SYMPTOMS = ['입덧', '속쓰림', '피곤함', '두통', '어지러움', '배뭉침', '허리 통증', '붓기', '잠 설침', '컨디션 좋음'];
 const SUGGEST = {
   '서류·지원': ['맘편한 임신 통합신청 (정부24)', '보건소 임산부 등록·혜택 문의'],
   '출산 가방': ['충전기·긴 케이블', '물티슈·화장지', '텀블러·빨대', '간식', '산모 속옷·내의', '보호자 이불·세면도구', '기저귀 (신생아용)'],
@@ -429,7 +410,9 @@ function defaultState() {
   return {
     dueDate: '', birthDate: '', name: '',
     checkups: [], body: [], contacts: [], growth: [], sched: {},
-    asks: [], contr: [], guide: {}, height: '', preW: '', parity: '',
+    asks: [], guide: {},
+    // body, contr, height, preW, parity 와 kick 기록: 화면에서는 뺐지만(2026-12-31 요청) 저장된 것은 지우지 않고 그대로 보관·공유
+    contr: [], height: '', preW: '', parity: '',
     preChecks: PRE_CHECK.map(([g, t]) => ({id: uid(), g, t, done: false})),
     postChecks: POST_CHECK.map(t => ({id: uid(), g: '', t, done: false})),
   };
@@ -441,7 +424,7 @@ function defaultState() {
 // 같은 기록이 두 폰에 있으면 u 가 큰(나중에 고친) 쪽을 써요. 그래서 어느 순서로 합쳐도 결과가 같아요.
 let state = defaultState();
 let logs = [];
-const ui = { tab: null, dayOff: 0, open: {}, just: {}, kick: null, st: {m: 'feed', r: 'w', off: 0, sel: null} };
+const ui = { tab: null, dayOff: 0, open: {}, just: {}, st: {m: 'feed', r: 'w', off: 0, sel: null} };
 try { ui.tab = localStorage.getItem('babynote_tab'); } catch (e) {}
 
 const LS = {
@@ -459,6 +442,7 @@ function hash(str) { // 내용이 같으면 두 폰에서 같은 번호가 되�
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 const ONE_NAME = {name: '이름', dueDate: '출산예정일', birthDate: '출생일'};
+const HIDDEN = ['body', 'contr', 'height', 'preW', 'parity']; // 화면에서 뺀 항목
 const ONE = ['name', 'dueDate', 'birthDate']; // 하나만 있는 값
 const monthOf = t => new Date(t).toISOString().slice(0, 7);
 const SORT = {checkups: 1, body: -1, growth: -1}; // 날짜순 항목
@@ -482,7 +466,6 @@ const store = {
     } catch (e) {}
     if (saved && saved.r) this.recs = saved.r;
     this.importOld();
-    ui.kick = LS.get('babynote_kick');
     this.rebuild();
   },
   // 예전 저장 칸에 아직 안 옮긴 내용이 있으면 가져와요. 휴대폰이 옛 화면을 잠깐 더 보여 줘서 그 사이 적은 것도 빠지지 않게, 바뀔 때마다 다시 봐요
@@ -587,10 +570,11 @@ const store = {
     const add = l => { c[l] = (c[l] || 0) + 1; };
     for (const k in this.recs) {
       const {v} = this.recs[k], [f, id] = k.split('/'); if (v === null || v === '') continue;
-      if (f === 'log') add(v.type === 'kick' ? '태동' : '육아 기록');
+      if (HIDDEN.includes(f) || v.type === 'kick') add('화면에서 뺀 기록');
+      else if (f === 'log') add('육아 기록');
       else if (ONE.includes(f)) add('이름·날짜');
       else if (f === 'preChecks' || f === 'postChecks') { if (v.done || id[0] !== 'd') add('체크리스트'); }
-      else add({checkups: '검진', body: '몸 상태', contacts: '연락처', growth: '성장', sched: '접종·검진 완료', asks: '물어볼 것', contr: '진통'}[f] || '기타');
+      else add({checkups: '검진', contacts: '연락처', growth: '성장', sched: '접종·검진 완료', asks: '물어볼 것'}[f] || '기타');
     }
     return c;
   },
@@ -1035,8 +1019,7 @@ function fieldHtml(f, val) {
   else if (f.type === 'radio') input = `<div class="radio">${f.opts.map(o => `<label><input type="radio" name="${f.n}" value="${esc(o)}" ${o === val ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
   else input = `<input type="${f.type || 'text'}" ${attrs} value="${esc(val)}" ${f.step ? `step="${f.step}"` : ''} ${f.type === 'number' ? 'inputmode="decimal"' : ''}>`;
   const chips = f.chips ? `<div class="chips">${f.chips.map(c => `<button type="button" class="chip" data-act="setVal" data-n="${f.n}" data-v="${c}">${c}${f.unit || ''}</button>`).join('')}</div>` : '';
-  const tags = f.tags ? `<div class="chips">${f.tags.map(c => `<button type="button" class="chip" data-act="addTag" data-n="${f.n}" data-v="${esc(c)}">${esc(c)}</button>`.replace('class="chip"', String(val).split(/\s*,\s*/).includes(c) ? 'class="chip on"' : 'class="chip"')).join('')}</div>` : '';
-  return `<div class="field"><label>${f.l}</label>${input}${chips}${tags}</div>`;
+  return `<div class="field"><label>${f.l}</label>${input}${chips}</div>`;
 }
 
 // 리스트형 항목 편집 공통
@@ -1046,11 +1029,6 @@ const SPECS = {
     {n:'time', l:'시간 (선택)', type:'time'},
     {n:'title', l:'내용', ph:'예) 정기검진, 기형아검사', req:1},
     {n:'memo', l:'메모', type:'textarea', ph:'들은 말, 아기 크기, 검사 결과 등'}]},
-  body: {title: '몸 상태', sort: -1, fields: [
-    {n:'date', l:'날짜', type:'date', req:1},
-    {n:'weight', l:'체중 (kg)', type:'number', step:'0.1'},
-    {n:'bp', l:'혈압 (선택)', ph:'예) 110/70'},
-    {n:'memo', l:'증상·컨디션', type:'textarea', ph:'눌러서 고르거나 직접 적어요', tags: SYMPTOMS}]},
   contacts: {title: '연락처', fields: [
     {n:'name', l:'이름', ph:'예) ○○산부인과, ○○조리원', req:1},
     {n:'phone', l:'전화번호', type:'tel'},
@@ -1081,7 +1059,7 @@ function editItem(field, id, init) {
   });
 }
 
-// ===== 주차 안내, 진통 =====
+// ===== 주차 안내 =====
 const weekNow = () => state.dueDate ? Math.floor(diffDays(addDays(parseYmd(state.dueDate), -280), today0()) / 7) : null;
 const pickWeek = (list, w) => list.filter(x => x[0] <= w).pop();
 const visitText = w => w < 29 ? '검진은 보통 4주에 한 번이에요.' : w < 37 ? '검진은 보통 2주에 한 번이에요.' : '검진은 보통 매주 받아요.';
@@ -1102,48 +1080,7 @@ function weekCard(w) {
   return h;
 }
 
-// 임신 중 체중: 체질량지수별 권장 범위 (전체 임신 기간)
-function gainRange(bmi) {
-  return bmi < 18.5 ? [12.5, 18] : bmi < 25 ? [11.5, 16] : bmi < 30 ? [7, 11.5] : [5, 9];
-}
-function gainBox() {
-  const pw = Number(state.preW), ht = Number(state.height), last = state.body.find(b => b.weight !== '' && b.weight != null);
-  if (!state.dueDate || (state.birthDate && state.birthDate <= ymd(today0()))) return '';
-  if (!(pw > 20 && ht > 100)) return state.body.length ? `<div class="links" style="margin:-6px 0 8px"><button class="linkbtn" data-act="bodyBase">키와 임신 전 몸무게를 넣으면 권장 체중을 보여 드려요</button></div>` : '';
-  const bmi = pw / (ht / 100) ** 2, [lo, hi] = gainRange(bmi), g = last ? Math.round((last.weight - pw) * 10) / 10 : null, max = Math.max(hi * 1.25, g || 0);
-  return `<div class="gain" data-act="bodyBase">${g == null ? '오늘 몸무게를 적으면 얼마나 늘었는지 보여요' : `임신 전보다 <b>${g > 0 ? '+' : ''}${g}kg</b>`}
-    <div class="track"><i class="band" style="left:${lo / max * 100}%;width:${(hi - lo) / max * 100}%"></i>${g > 0 ? `<i class="fill" style="width:${g / max * 100}%"></i>` : ''}</div>
-    <div class="s">출산 때까지 모두 ${lo}~${hi}kg 느는 것이 권장돼요 (초록 구간).${bmi >= 18.5 && bmi < 25 ? '' : ' 정확한 목표는 병원과 정해 주세요.'}</div></div>`;
-}
-
 const secs = ms => { const x = Math.max(0, Math.round(ms / 1000)); return x < 60 ? `${x}초` : `${Math.floor(x / 60)}분${x % 60 ? ' ' + x % 60 + '초' : ''}`; };
-// 최근 진통 묶음 (한 시간 넘게 쉬면 새로 시작한 것으로 봄). 새것부터
-function contrRun() {
-  const all = state.contr.slice().sort((a, b) => b.t - a.t), out = [];
-  for (const c of all) { if (out.length && out[out.length - 1].t - c.t > 3600000) break; out.push(c); }
-  return out.length && Date.now() - out[0].t > 12 * 3600000 ? [] : out;
-}
-function contrCard(w) {
-  const run = contrRun(), open = run[0] && !run[0].end ? run[0] : null, late = w != null && w >= 37;
-  if (!late && !run.length && !ui.open.contr) return `<div class="card">${cardHead('진통 재기', '막달에 써요', addBtn('more', '열기', 'data-k="contr"'))}<div class="muted" style="font-size:13.5px">진통이 오면 누르고 멎으면 다시 눌러서 간격을 재요.</div></div>`;
-  const gaps = run.slice(0, -1).map((c, i) => c.t - run[i + 1].t), last3 = gaps.slice(0, 3), avg = last3.length ? last3.reduce((a, b) => a + b, 0) / last3.length : 0;
-  const durs = run.filter(c => c.end).slice(0, 4).map(c => c.end - c.t), again = state.parity === '2', lim = again ? 10 : 5;
-  const recent = run.length && Date.now() - run[0].t < 30 * 60000;
-  let h = `<div class="card">${cardHead('진통 재기', '', `<button class="add" data-act="parity">${again ? '둘째 이상' : '첫 아이'}</button>`)}
-    <button class="ct-btn ${open ? 'on' : ''}" data-act="contrTap">${open ? '멎었어요' : '진통이 왔어요'}<small id="contrTime">${open ? secs(Date.now() - open.t) : run.length ? `${secs(Date.now() - run[0].t)} 전에 시작` : '올 때마다 눌러 주세요'}</small></button>`;
-  if (gaps.length) h += `<div class="stats"><div class="stat"><div class="n" style="font-size:16px">${secs(avg)}</div><div class="l">평균 간격</div></div><div class="stat"><div class="n" style="font-size:16px">${durs.length ? secs(durs.reduce((a, b) => a + b, 0) / durs.length) : '-'}</div><div class="l">평균 길이</div></div><div class="stat"><div class="n" style="font-size:16px">${run.length}번</div><div class="l">이번에</div></div></div>`;
-  if (w != null && w < 37 && run.length) h += `<div class="alert"><b>지금 병원에 연락하세요</b>아직 37주 전이에요. 간격이 줄 때까지 기다리지 마세요.</div>`;
-  else if (last3.length >= 3 && recent && avg <= (lim + .5) * 60000) h += `<div class="alert"><b>병원으로 갈 때예요</b>${again ? '둘째부터는 10분' : '첫 아이는 5분'} 간격으로 규칙적으로 오면 병원으로 가야 해요.</div>`;
-  const calls = callBtns(); if (calls && run.length) h += `<div class="calls">${calls}</div>`;
-  if (run.length) {
-    const shown = ui.open.ctlist ? run : run.slice(0, 4);
-    h += `<div style="margin-top:8px">` + shown.map((c, i) => `<div class="row tap" data-act="delContr" data-id="${c.id}"><div class="main"><div class="t">${fmtHM(c.t)}</div><div class="s">${c.end ? secs(c.end - c.t) + ' 동안' : '재는 중'}${gaps[i] ? ` · 앞 진통과 ${secs(gaps[i])} 간격` : ''}</div></div><span class="x">×</span></div>`).join('') + `</div>` + moreBtn('ctlist', run.length, 4);
-  }
-  h += `<div class="fine">양수가 흐르거나 피가 나거나 아기 움직임이 줄면 간격과 상관없이 바로 병원에 가세요. ${late ? '' : ''}(국가건강정보포털)</div>`;
-  if (!late && !run.length) h += `<button class="more" data-act="more" data-k="contr">접기</button>`;
-  return h + `</div>`;
-}
-
 // ===== 임신 탭 =====
 function renderPre() {
   const due = state.dueDate ? parseYmd(state.dueDate) : null;
@@ -1173,8 +1110,6 @@ function renderPre() {
   }
 
   h += shareCard();
-  const ctTop = !born && ((wk != null && wk >= 37) || contrRun().length > 0);
-  if (ctTop) h += contrCard(wk);
   if (due && !born) h += weekCard(wk);
 
   // 검진 일정
@@ -1207,44 +1142,8 @@ function renderPre() {
   if (asked) h += `<button class="more" data-act="more" data-k="asks">${ui.open.asks ? '접기' : `물어본 것 보기 (${asked})`}</button>`;
   h += `</div>`;
 
-  // 태동
-  const kicks = logs.filter(l => l.type === 'kick');
-  h += `<div class="card">${cardHead('태동 세기')}`;
-  if (ui.kick) {
-    h += `<div class="kick"><div class="count">${ui.kick.count}</div><div class="tm" id="kickTime">${fmtHM(ui.kick.start)} 시작 · ${dur((Date.now() - ui.kick.start) / 60000)} 경과</div>
-      <button class="kick-btn" data-act="kickPlus">톡! +1</button>
-      <div class="kick-act"><button class="btn ghost" data-act="kickCancel">취소</button><button class="btn primary" data-act="kickSave">기록 저장</button></div></div>`;
-  } else {
-    h += `<button class="btn full" data-act="kickStart" style="background:var(--pink-soft);color:var(--pink)">태동 세기 시작</button>`;
-    if (!kicks.length && wk != null && wk < 20) h += `<div class="fine">태동은 보통 20주쯤부터 느껴져요.</div>`;
-  }
-  if (kicks.length) {
-    const shown = ui.open.kicks ? kicks : kicks.slice(0, 3);
-    h += `<div style="margin-top:10px">` + shown.map(k => `<div class="row tap" data-act="delLog" data-id="${k.id}">
-      <div class="main"><div class="t">${k.count}회</div><div class="s">${fmtMD(new Date(k.t))} ${fmtHM(k.t)} · ${dur((k.end - k.t) / 60000)}</div></div><span class="x">×</span></div>`).join('') + `</div>`;
-    h += moreBtn('kicks', kicks.length, 3);
-  }
-  h += `</div>`;
-
-  // 몸 상태
-  const body = state.body;
-  const bShown = ui.open.body ? body : body.slice(0, 4);
-  h += `<div class="card">${cardHead('몸 상태', '', addBtn('add', '+ 기록', 'data-f="body"'))}`;
-  if (!body.length) h += `<div class="empty">체중과 컨디션을 기록해 두면 검진 때 도움이 돼요</div>`;
-  h += gainBox();
-  h += bShown.map((b, i) => {
-    const prev = body[i + 1];
-    const diff = b.weight !== '' && prev && prev.weight !== '' ? b.weight - prev.weight : null;
-    return `<div class="row tap" data-act="edit" data-f="body" data-id="${b.id}">
-      <div class="main"><div class="t">${fmtMD(parseYmd(b.date))}${b.bp ? ` <span class="muted" style="font-weight:500;font-size:12.5px">혈압 ${esc(b.bp)}</span>` : ''}</div>${b.memo ? `<div class="s">${esc(b.memo)}</div>` : ''}</div>
-      <div class="right">${b.weight !== '' ? `<b style="color:var(--ink)">${b.weight}kg</b>` : ''}${diff !== null ? `<div>${diff > 0 ? '+' : ''}${diff.toFixed(1)}</div>` : ''}</div></div>`;
-  }).join('');
-  h += moreBtn('body', body.length, 4) + `</div>`;
-
   // 준비 체크리스트
   h += checklistCard('준비 체크리스트', 'preChecks', true);
-
-  if (!born && !ctTop) h += contrCard(wk);
 
   // 연락처
   h += `<div class="card">${cardHead('병원·조리원', '', addBtn('add', '+ 추가', 'data-f="contacts"'))}`;
@@ -1623,7 +1522,6 @@ function timeToTs(hm, baseOff = ui.dayOff) {
 }
 const nowHM = () => fmtHM(Date.now());
 
-function saveKick() { try { localStorage.setItem('babynote_kick', JSON.stringify(ui.kick)); } catch (e) {} }
 
 // ===== 동작 =====
 const ACT = {
@@ -1632,12 +1530,6 @@ const ACT = {
   requestClose,
   ...SHARE_ACT,
   setVal(d) { const el = $('#sheetForm').querySelector(`[name="${d.n}"]`); if (el) el.value = d.v; },
-  addTag(d, btn) { // 고른 말을 메모에 넣고 빼기
-    const el = $('#sheetForm').querySelector(`[name="${d.n}"]`); if (!el) return;
-    const p = el.value.split(/\s*,\s*/).filter(Boolean), i = p.indexOf(d.v);
-    if (i >= 0) p.splice(i, 1); else p.push(d.v);
-    el.value = p.join(', '); btn.classList.toggle('on', i < 0);
-  },
   more(d) { ui.open[d.k] = !ui.open[d.k]; render(); },
   add(d) { editItem(d.f); },
   edit(d) { editItem(d.f, d.id); },
@@ -1665,19 +1557,6 @@ const ACT = {
   },
   sources() { openSheet({title: '출처', view: true, ok: '확인', body: `<div class="note">아래 자료를 읽고 옮겨 적었어요. 우리 상황에 맞는지는 병원에서 확인해 주세요.</div><div class="srcs" style="margin-bottom:14px">${SOURCES.map(([t, x, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" data-act="noop">${t}<span>${x}</span></a>`).join('')}</div>`}); },
   danger() { openSheet({title: '바로 병원에 갈 때', view: true, ok: '확인', body: `<ul class="info dots">${DANGER.map(x => `<li><span>${x}</span></li>`).join('')}</ul><div class="calls" style="margin:6px 0 12px">${callBtns()}</div>${state.contacts.some(c => c.phone) ? '' : '<div class="note">아래 병원·조리원 칸에 전화번호를 적어 두면 여기서 바로 걸 수 있어요.</div>'}<div class="fine" style="margin:0 0 14px">이 밖에도 평소와 다르면 병원에 물어보세요. (질병관리청 국가건강정보포털)</div>`}); },
-  bodyBase() {
-    const base = {height: state.height, preW: state.preW};
-    openSheet({title: '임신 전 몸무게', edit: true, body: fieldHtml({n:'preW', l:'임신 전 몸무게 (kg)', type:'number', step:'0.1'}, state.preW) + fieldHtml({n:'height', l:'키 (cm)', type:'number', step:'0.1'}, state.height),
-      onSubmit: v => { v = {height: num(v.height), preW: num(v.preW)}; const p = changes(base, v); Object.assign(state, p); Object.assign(base, v); if (Object.keys(p).length) save(...Object.keys(p)); }});
-  },
-  parity() { state.parity = state.parity === '2' ? '1' : '2'; save('parity'); },
-  contrTap() {
-    const open = contrRun().find(c => !c.end);
-    if (open) state.contr.find(c => c.id === open.id).end = Date.now(); else state.contr.push({id: uid(), t: Date.now(), end: null});
-    if (navigator.vibrate) navigator.vibrate(15);
-    save('contr');
-  },
-  delContr(d) { if (confirm('이 진통 기록을 지울까요?')) { state.contr = state.contr.filter(x => x.id !== d.id); save('contr'); } },
   logExtra(d) { extraSheet(d.k); },
   nurseStart() {
     const side = formVals().side; hideSheet(); ui.dayOff = 0;
@@ -1704,16 +1583,6 @@ const ACT = {
     editItem('checkups', null, {date: ymd(st > t0 ? st : t0), title: p.t, preset: p.k}); // 예약한 날짜로 고쳐서 저장
   },
   toggleSched(d) { if (state.sched[d.k]) delete state.sched[d.k]; else state.sched[d.k] = ymd(new Date()); save('sched'); },
-
-  kickStart() { ui.kick = {start: Date.now(), count: 0}; saveKick(); render(); },
-  kickPlus() { ui.kick.count++; saveKick(); if (navigator.vibrate) navigator.vibrate(15); render(); },
-  kickCancel() { if (ui.kick.count && !confirm('기록하지 않고 끝낼까요?')) return; ui.kick = null; saveKick(); render(); },
-  kickSave() {
-    if (!ui.kick.count) { toast('태동을 한 번 이상 눌러주세요'); return; }
-    store.addLog({id: uid(), type: 'kick', t: ui.kick.start, end: Date.now(), count: ui.kick.count});
-    ui.kick = null; saveKick(); toast('태동 기록 저장'); render();
-  },
-  delLog(d) { if (confirm('이 기록을 지울까요?')) store.delLog(d.id); },
 
   dayPrev() { ui.dayOff++; ui.open.tl = false; render(); },
   stRange(d) { ui.st.r = d.k; ui.st.off = 0; ui.st.sel = null; render(); },
@@ -1839,9 +1708,8 @@ document.addEventListener('click', e => {
   if (fn) { if (el.tagName !== 'A') e.preventDefault(); fn(el.dataset, el); }
 });
 
-// 1초마다 태동 시간, 1분마다 전체 갱신
-setInterval(() => { const k = $('#kickTime'); if (k && ui.kick) k.textContent = `${fmtHM(ui.kick.start)} 시작 · ${dur((Date.now() - ui.kick.start) / 60000)} 경과`;
-  const c = $('#contrTime'), run = c && contrRun(); if (c && run.length) c.textContent = run[0].end ? `${secs(Date.now() - run[0].t)} 전에 시작` : secs(Date.now() - run[0].t);
+// 1초마다 모유 시간, 1분마다 전체 갱신
+setInterval(() => {
   const n = $('#nurseTime'), nl = n && logs.find(l => l.type === 'feed' && l.run); if (nl) n.textContent = secs(Date.now() - nl.t);
 }, 1000);
 setInterval(() => { if ($('#sheet').classList.contains('hidden')) render(); }, 60000);
