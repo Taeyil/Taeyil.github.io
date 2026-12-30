@@ -391,7 +391,8 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .cal-ghost{position:absolute;pointer-events:none}
 /* 글이 길면 메모 칸이 커지고, 창이 화면보다 커지면 창 안에서 스크롤 (뒤 화면은 안 움직이게) */
 .sched-memo-input{max-height:180px}
-#sched-modal .sched-modal{max-height:calc(100% - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
+.sched-modal{max-height:calc(100% - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
+.modal{overscroll-behavior:contain}
 /* 긴 일정이 달력을 늘리지 않게: 일곱 칸 너비를 똑같이, 메모는 두 줄까지만 (누르면 일정 창에서 전체) */
 #cal-dow,#cal-body{grid-template-columns:repeat(7,minmax(0,1fr))}
 .badge-memo,.badge-memo-mine,.badge-memo-wife{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:break-all;padding:1px;letter-spacing:-.04em}
@@ -515,7 +516,7 @@ input,select{min-width:0}
     <div class="sched-modal">
       <div class="sched-modal-title">
         <span id="dday-modal-title">D-day 추가</span>
-        <button onclick="closeDdayModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#888">✕</button>
+        <button onclick="dismissDdayModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#888">✕</button>
       </div>
       <div class="sched-section">
         <div class="sched-section-label">이름</div>
@@ -948,7 +949,7 @@ input,select{min-width:0}
 <!-- 자산 수정 모달 -->
 <div class="modal-bg" id="modal-asset">
   <div class="modal">
-    <div class="modal-title">자산 수정 <button class="modal-close" onclick="closeModal('modal-asset')">✕</button></div>
+    <div class="modal-title">자산 수정 <button class="modal-close" onclick="dismissModal('modal-asset')">✕</button></div>
     <input type="hidden" id="ea-id">
     <div class="form-row">
       <input type="text" id="ea-name" placeholder="자산명">
@@ -974,7 +975,7 @@ input,select{min-width:0}
 <!-- 부채 수정 모달 -->
 <div class="modal-bg" id="modal-debt">
   <div class="modal">
-    <div class="modal-title">부채 수정 <button class="modal-close" onclick="closeModal('modal-debt')">✕</button></div>
+    <div class="modal-title">부채 수정 <button class="modal-close" onclick="dismissModal('modal-debt')">✕</button></div>
     <input type="hidden" id="ed-id">
     <div class="form-row">
       <input type="text" id="ed-name" placeholder="부채명">
@@ -998,7 +999,7 @@ input,select{min-width:0}
 <!-- 카드 수정 모달 -->
 <div class="modal-bg" id="modal-card">
   <div class="modal">
-    <div class="modal-title">카드 수정 <button class="modal-close" onclick="closeModal('modal-card')">✕</button></div>
+    <div class="modal-title">카드 수정 <button class="modal-close" onclick="dismissModal('modal-card')">✕</button></div>
     <input type="hidden" id="ec-id">
     <div class="form-row">
       <input type="text" id="ec-name" placeholder="카드명">
@@ -1016,7 +1017,7 @@ input,select{min-width:0}
   <div class="modal">
     <div class="modal-title">
       <span id="repay-modal-title">상환 이력</span>
-      <button class="modal-close" onclick="closeModal('modal-repay')">✕</button>
+      <button class="modal-close" onclick="dismissModal('modal-repay')">✕</button>
     </div>
     <input type="hidden" id="repay-debt-id">
     <div class="filter-tabs" id="repay-filter-tabs">
@@ -1054,7 +1055,7 @@ input,select{min-width:0}
 <!-- 여행 기본정보 수정 모달 -->
 <div class="modal-bg" id="modal-trip">
   <div class="modal">
-    <div class="modal-title">여행 수정 <button class="modal-close" onclick="closeModal('modal-trip')">✕</button></div>
+    <div class="modal-title">여행 수정 <button class="modal-close" onclick="dismissModal('modal-trip')">✕</button></div>
     <input type="hidden" id="et-id">
     <div class="form-row">
       <input type="text" id="et-name" placeholder="여행명">
@@ -1072,7 +1073,7 @@ input,select{min-width:0}
 <!-- 지출 수정 모달 -->
 <div class="modal-bg" id="modal-trip-expense">
   <div class="modal">
-    <div class="modal-title">지출 수정 <button class="modal-close" onclick="closeModal('modal-trip-expense')">✕</button></div>
+    <div class="modal-title">지출 수정 <button class="modal-close" onclick="dismissModal('modal-trip-expense')">✕</button></div>
     <input type="hidden" id="ete-id">
     <div class="form-row">
       <input type="text" id="ete-desc" placeholder="항목">
@@ -1098,7 +1099,7 @@ input,select{min-width:0}
 <!-- 숙박 수정 모달 -->
 <div class="modal-bg" id="modal-trip-hotel">
   <div class="modal">
-    <div class="modal-title">숙박 수정 <button class="modal-close" onclick="closeModal('modal-trip-hotel')">✕</button></div>
+    <div class="modal-title">숙박 수정 <button class="modal-close" onclick="dismissModal('modal-trip-hotel')">✕</button></div>
     <input type="hidden" id="eth-id">
     <div class="form-row">
       <input type="text" id="eth-name" placeholder="호텔명">
@@ -1123,7 +1124,7 @@ input,select{min-width:0}
 <!-- 일정 수정 모달 -->
 <div class="modal-bg" id="modal-trip-schedule">
   <div class="modal">
-    <div class="modal-title">일정 수정 <button class="modal-close" onclick="closeModal('modal-trip-schedule')">✕</button></div>
+    <div class="modal-title">일정 수정 <button class="modal-close" onclick="dismissModal('modal-trip-schedule')">✕</button></div>
     <input type="hidden" id="ets-id">
     <div class="form-row">
       <input type="date" id="ets-date">
@@ -1140,7 +1141,7 @@ input,select{min-width:0}
 <!-- 체크리스트 수정 모달 -->
 <div class="modal-bg" id="modal-trip-check">
   <div class="modal">
-    <div class="modal-title">항목 수정 <button class="modal-close" onclick="closeModal('modal-trip-check')">✕</button></div>
+    <div class="modal-title">항목 수정 <button class="modal-close" onclick="dismissModal('modal-trip-check')">✕</button></div>
     <input type="hidden" id="etc-id">
     <div class="form-row full">
       <input type="text" id="etc-item" placeholder="준비물" maxlength="30">
@@ -1631,13 +1632,14 @@ function toggleSpecial(){
 }
 
 // ── 아래로 밀어 창 닫기 ──
-// 아래에서 올라오는 창(.sched-modal-bg > .sched-modal)이면 어디든 씀: initSheetSwipe(창 id, 닫는 함수)
-function initSheetSwipe(id,close){
+// 아래에서 올라오는 창이면 어디든 씀: initSheetSwipe(창 id, 닫는 함수, 닫아도 되는지 묻는 함수)
+// canClose가 false를 돌려주면 창이 제자리로 돌아감
+function initSheetSwipe(id,close,canClose){
   const LOCK=8;          // 이만큼 움직이면 창을 끌기 시작
   const COMMIT=100;      // 이만큼 내리면 닫힘 (짧게 튕기면 30)
   const HOLD=350;        // 입력칸을 이만큼 누르고 있다 움직이면 글자 선택·커서 옮기기로 봄
   const MS=220;
-  const bg=document.getElementById(id), sheet=bg.querySelector('.sched-modal');
+  const bg=document.getElementById(id), sheet=bg.querySelector('.sched-modal,.modal');
   const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   let g=null, closing=false, timer=0;
 
@@ -1702,6 +1704,7 @@ function initSheetSwipe(id,close){
     const now=Date.now(), a=g.pts[0], b=g.pts[g.pts.length-1];
     const v=now-b[0]>100?0:(b[1]-a[1])/Math.max(1,b[0]-a[0]); // 손 뗄 때 속도 (px/ms, 아래가 +)
     if(!(v>-.2&&(g.d>=COMMIT||(g.d>=30&&v>.4)))){drop();return;}
+    if(canClose&&!canClose()){drop();return;}
     g=null;closing=true;
     if(bg.contains(document.activeElement))document.activeElement.blur(); // 키보드 내리기
     place(sheet.offsetHeight+40,calm?0:MS);
@@ -1966,11 +1969,39 @@ function openDdayModal(id){
   document.getElementById('dday-delete-btn').style.display=it?'block':'none';
   document.getElementById('dday-save-btn').disabled=false;
   document.getElementById('dday-modal').classList.add('open');
+  document.querySelector('#dday-modal .sched-modal').scrollTop=0;
+  ddayBase=ddayForm();
 }
-function closeDdayModal(){
+function closeDdayModal(){ // 저장 없이 닫기만
   document.getElementById('dday-modal').classList.remove('open');
-  ddayEditId=null;
+  ddayEditId=null;ddayBase=null;
 }
+// 자동 저장: ✕·배경·아래로 밀기로 닫으면 바뀐 내용을 저장 (일정 창과 같게)
+let ddayBase=null; // 창을 열었을 때의 값
+function ddayForm(){return {name:document.getElementById('dday-name').value.trim(),date:document.getElementById('dday-date').value,type:ddayTypeSel};}
+function ddayChanges(){
+  const now=ddayForm(), diff={};
+  if(ddayBase&&now.name)for(const k in now)if(now[k]!==ddayBase[k])diff[k]=now[k]; // 이름이 비었으면 저장할 것이 없음
+  return diff;
+}
+function ddayCanClose(){ // 적은 내용을 저장할 수 없을 때만 물어봄
+  if(!Object.keys(ddayChanges()).length)return true;
+  if(!ddayParse(ddayForm().date))return confirm('날짜가 비어 있어서 저장할 수 없어요. 저장하지 않고 닫을까요?');
+  if(!calDb)return confirm('아직 연결 중이라 저장할 수 없어요. 저장하지 않고 닫을까요?');
+  return true;
+}
+async function finishDdayModal(){
+  const diff=ddayChanges(), id=ddayEditId, orig=id?ddayList.find(x=>x.id===id):null;
+  const ok=Object.keys(diff).length&&ddayParse(ddayForm().date)&&calDb&&!document.getElementById('dday-save-btn').disabled;
+  const now=ddayForm();
+  closeDdayModal();
+  if(!ok||(id&&!orig))return; // 그사이 다른 폰에서 지운 D-day는 되살리지 않음
+  const nid=id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const doc=orig?{...orig,...diff,updatedAt:Date.now()}:{id:nid,...now,createdAt:Date.now(),updatedAt:Date.now()};
+  try{await calDb.doc(`ddays/${nid}`).set(doc);}
+  catch(e){console.error('D-day 저장 실패:',e);showStatus('D-day를 저장하지 못했어요');}
+}
+function dismissDdayModal(){if(ddayCanClose())finishDdayModal();}
 async function saveDday(){
   const name=document.getElementById('dday-name').value.trim();
   const date=document.getElementById('dday-date').value;
@@ -1997,7 +2028,8 @@ async function deleteDday(){
     closeDdayModal();
   }catch(e){console.error('D-day 삭제 실패:',e);document.getElementById('dday-err').textContent='지우지 못했어요. 인터넷 연결을 확인해 주세요.';}
 }
-document.getElementById('dday-modal').addEventListener('click',function(e){if(e.target===this)closeDdayModal();});
+document.getElementById('dday-modal').addEventListener('click',function(e){if(e.target===this)dismissDdayModal();});
+initSheetSwipe('dday-modal',finishDdayModal,ddayCanClose);
 
 // 모달 배경 클릭 닫기
 document.getElementById('sched-modal').addEventListener('click',function(e){if(e.target===this)closeSchedModal();});
@@ -2057,9 +2089,14 @@ function showTab(name){
   const idx={dashboard:0,assets:1,debts:2,cards:3,budget:4}[name];
   document.querySelectorAll('.tab-btn')[idx].classList.add('active');
 }
-function openModal(id){document.getElementById(id).classList.add('open');}
+// 가계부·여행 창: 적던 내용이 있으면 닫기 전에 물어봄 (금액이 잘못 저장되지 않게 자동 저장은 안 함)
+const modalForm=id=>JSON.stringify([...document.querySelectorAll(`#${id} input:not([type=hidden]),#${id} select,#${id} textarea`)].map(el=>el.value));
+const modalBase={};
+function openModal(id){const bg=document.getElementById(id);bg.classList.add('open');bg.querySelector('.modal').scrollTop=0;modalBase[id]=modalForm(id);}
+function modalCanClose(id){return modalBase[id]===undefined||modalForm(id)===modalBase[id]||confirm('적던 내용을 저장하지 않고 닫을까요?');}
+function dismissModal(id){if(modalCanClose(id))closeModal(id);}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
-document.querySelectorAll('.modal-bg').forEach(bg=>{bg.addEventListener('click',e=>{if(e.target===bg)bg.classList.remove('open');});});
+document.querySelectorAll('.modal-bg').forEach(bg=>{bg.addEventListener('click',e=>{if(e.target===bg)dismissModal(bg.id);});initSheetSwipe(bg.id,()=>closeModal(bg.id),()=>modalCanClose(bg.id));});
 
 function setType(t){
   curType=t;
@@ -2707,7 +2744,7 @@ async function addRepay(){
     showStatus('저장 중...');
     await db.doc(`repayments/${debtId}_${rid}`).set({id:rid,debtId,type,amount,date,month,note,createdAt:Date.now()});
     if(type==='원금'){const d=debtList.find(x=>x.id===debtId);if(d){await db.doc(`debts/${debtId}`).set({...d,remain:Math.max(0,(d.remain||0)-amount)});}}
-    document.getElementById('rp-amount').value='';document.getElementById('rp-note').value='';showStatus('상환이력 추가됨 ✓');
+    document.getElementById('rp-amount').value='';document.getElementById('rp-note').value='';modalBase['modal-repay']=modalForm('modal-repay');showStatus('상환이력 추가됨 ✓');
   }catch(e){err.textContent='저장 실패 ('+(e.code||e.message)+')';showStatus('');}
 }
 async function deleteRepay(docId){if(!db)return;try{showStatus('삭제 중...');await db.doc(`repayments/${docId}`).delete();showStatus('삭제됨 ✓');}catch(e){showStatus('삭제 실패');}}
