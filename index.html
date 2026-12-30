@@ -384,6 +384,12 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 /* 좌우로 밀어 달 넘기기: 세로 스크롤은 브라우저가, 가로는 initCalSwipe가 처리 */
 .cal-wrap{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .cal-ghost{position:absolute;pointer-events:none}
+/* 글이 길면 메모 칸이 커지고, 창이 화면보다 커지면 창 안에서 스크롤 (뒤 화면은 안 움직이게) */
+.sched-memo-input{max-height:180px}
+#sched-modal .sched-modal{max-height:calc(100% - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain}
+/* 긴 일정이 달력을 늘리지 않게: 일곱 칸 너비를 똑같이, 메모는 두 줄까지만 (누르면 일정 창에서 전체) */
+#cal-dow,#cal-body{grid-template-columns:repeat(7,minmax(0,1fr))}
+.badge-memo,.badge-memo-mine,.badge-memo-wife{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:break-all;padding:1px;letter-spacing:-.04em}
 /* ── D-day ── */
 .dday-wrap{width:100%;max-width:400px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;padding:14px 14px 10px;box-shadow:var(--shadow);margin-bottom:1rem}
 .dday-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -1620,7 +1626,10 @@ function openSchedModal(dateStr,d,m,y){
   const legacy=(typeof data.memo==='string')?data.memo:'';
   document.getElementById('sched-memo').value=legacy;
   document.getElementById('sched-memo-legacy-wrap').style.display=legacy.trim()?'':'none';
+  schedBase=schedForm();
   document.getElementById('sched-modal').classList.add('open');
+  document.querySelector('#sched-modal .sched-modal').scrollTop=0;
+  document.querySelectorAll('#sched-modal textarea').forEach(fitMemo);
 }
 
 function toggleSpecial(){
@@ -1628,10 +1637,119 @@ function toggleSpecial(){
   document.getElementById('chip-special').className='sched-chip'+(window._specialSel?' active-special':'');
 }
 
-function closeSchedModal(){
-  document.getElementById('sched-modal').classList.remove('open');
-  schedModal_date=null;
+// ── 아래로 밀어 창 닫기 ──
+// 아래에서 올라오는 창(.sched-modal-bg > .sched-modal)이면 어디든 씀: initSheetSwipe(창 id, 닫는 함수)
+function initSheetSwipe(id,close){
+  const LOCK=8;          // 이만큼 움직이면 창을 끌기 시작
+  const COMMIT=100;      // 이만큼 내리면 닫힘 (짧게 튕기면 30)
+  const HOLD=350;        // 입력칸을 이만큼 누르고 있다 움직이면 글자 선택·커서 옮기기로 봄
+  const MS=220;
+  const bg=document.getElementById(id), sheet=bg.querySelector('.sched-modal');
+  const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let g=null, closing=false, timer=0;
+
+  const place=(d,ms)=>{ // 창을 d만큼 내리고 뒤 배경도 그만큼 밝게
+    const h=sheet.offsetHeight||1, t=ms?`${ms}ms cubic-bezier(.2,.7,.3,1)`:'';
+    sheet.style.transition=t&&`transform ${t}`;bg.style.transition=t&&`background-color ${t}`;
+    sheet.style.transform=`translateY(${d}px)`;
+    bg.style.backgroundColor=`rgba(14,17,34,${(.5*Math.max(0,1-d/h)).toFixed(3)})`;
+  };
+  const reset=()=>{clearTimeout(timer);closing=false;for(const el of [sheet,bg])el.style.transition=el.style.transform=el.style.backgroundColor='';};
+  const after=f=>{clearTimeout(timer);if(calm)f();else timer=setTimeout(f,MS);};
+
+  // 브라우저가 직접 스크롤해야 하는 방향: 글이 긴 메모 칸 안, 또는 키보드 때문에 창 일부가 화면 밖에 있을 때
+  function natives(target){
+    let up=false, down=false;
+    for(let el=target;el&&el!==bg;el=el.parentElement){
+      if(el.scrollHeight<=el.clientHeight+1||!/auto|scroll/.test(getComputedStyle(el).overflowY))continue;
+      if(el.scrollTop>0)down=true;
+      if(el.scrollTop+el.clientHeight<el.scrollHeight-1)up=true;
+    }
+    const v=window.visualViewport, r=sheet.getBoundingClientRect(), top=v?v.offsetTop:0, bottom=top+(v?v.height:window.innerHeight);
+    if(r.top<top-1)down=true;
+    if(r.bottom>bottom+1)up=true;
+    return {up,down};
+  }
+  const drop=()=>{ // 끌던 창을 제자리로
+    const on=g&&g.on;g=null;
+    if(on){place(0,calm?0:MS);after(reset);}
+  };
+
+  bg.addEventListener('touchstart',e=>{
+    if(closing)return;
+    if(e.touches.length>1){drop();return;}
+    reset();
+    const p=e.touches[0], field=e.target.closest('textarea,input');
+    g={x:p.clientX,y:p.clientY,t:Date.now(),d:0,on:false,free:false,drag:sheet.contains(e.target),
+      field,native:natives(e.target),pts:[]};
+    // 글자를 선택해 둔 칸은 그대로 둠
+    if(field&&field===document.activeElement&&field.tagName==='TEXTAREA'&&field.selectionStart!==field.selectionEnd)g.free=true;
+  },{passive:true});
+
+  bg.addEventListener('touchmove',e=>{
+    if(closing){if(e.cancelable)e.preventDefault();return;}
+    if(!g||g.free)return;
+    const p=e.touches[0], dx=p.clientX-g.x, dy=p.clientY-g.y, now=Date.now();
+    if(!g.on){
+      if(g.field&&now-g.t>HOLD){g.free=true;return;}
+      if(dy>0?g.native.down:g.native.up){if(Math.abs(dy)>=LOCK)g.free=true;return;}
+      if(e.cancelable)e.preventDefault(); // 뒤 화면이 스크롤되지 않게
+      if(!g.drag||Math.abs(dy)<LOCK||Math.abs(dy)<=Math.abs(dx))return;
+      g.on=true;g.y+=dy>0?LOCK:-LOCK;   // 덜컥 움직이지 않게
+    }else if(e.cancelable)e.preventDefault();
+    g.d=Math.max(0,p.clientY-g.y);
+    g.pts.push([now,p.clientY]);while(g.pts.length>2&&now-g.pts[0][0]>100)g.pts.shift();
+    place(g.d,0);
+  },{passive:false});
+
+  bg.addEventListener('touchend',e=>{
+    if(closing){if(e.cancelable)e.preventDefault();return;}
+    if(!g||!g.on){g=null;return;}
+    if(e.cancelable)e.preventDefault(); // 끌고 난 손가락은 누르기로 치지 않음
+    const now=Date.now(), a=g.pts[0], b=g.pts[g.pts.length-1];
+    const v=now-b[0]>100?0:(b[1]-a[1])/Math.max(1,b[0]-a[0]); // 손 뗄 때 속도 (px/ms, 아래가 +)
+    if(!(v>-.2&&(g.d>=COMMIT||(g.d>=30&&v>.4)))){drop();return;}
+    g=null;closing=true;
+    if(bg.contains(document.activeElement))document.activeElement.blur(); // 키보드 내리기
+    place(sheet.offsetHeight+40,calm?0:MS);
+    after(()=>{close();reset();});
+  });
+  bg.addEventListener('touchcancel',drop);
+  // 내려가는 동안의 누르기는 무시
+  bg.addEventListener('click',e=>{if(closing){e.stopPropagation();e.preventDefault();}},true);
 }
+
+// 자동 저장: 창을 어떻게 닫든, 다른 앱으로 넘어가든, 바뀐 칸만 저장
+let schedBase=null; // 창을 열었을 때(또는 마지막으로 저장했을 때)의 값
+function schedForm(){
+  const v=id=>document.getElementById(id).value.trim();
+  return {wife:window._wifeSelected||'',special:!!window._specialSel,
+    // memo = 작성자 없는 예전 메모, memoMine = 태일, memoWife = 솔현. 비었으면 null (빈 문자열로 인한 테두리 오표시 방지)
+    memo:v('sched-memo')||null,memoMine:v('sched-memo-mine')||null,memoWife:v('sched-memo-wife')||null};
+}
+async function autoSaveSched(){
+  if(!schedModal_date||!calDb||!schedBase)return;
+  const dateKey=schedModal_date, now=schedForm(), diff={};
+  for(const k in now)if(now[k]!==schedBase[k])diff[k]=now[k];
+  if(!Object.keys(diff).length)return; // 바뀐 게 없으면 저장 안 함
+  schedBase=now;
+  // 바뀐 칸만 합쳐 저장: 그사이 다른 폰에서 고친 칸을 덮어쓰지 않게
+  try{await calDb.doc(`schedules/${dateKey}`).update({date:dateKey,...diff,updatedAt:Date.now()});}
+  catch(e){console.error('저장 실패:',e.message);}
+}
+function hideSchedModal(){ // 저장 없이 닫기만
+  document.getElementById('sched-modal').classList.remove('open');
+  schedModal_date=null;schedBase=null;
+}
+function closeSchedModal(){const p=autoSaveSched();hideSchedModal();return p;}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSaveSched();});
+window.addEventListener('pagehide',()=>autoSaveSched());
+// 메모 칸 높이를 글 길이에 맞춤 (너무 길면 칸 안에서 스크롤)
+function fitMemo(el){
+  el.style.height='auto';
+  if(el.scrollHeight)el.style.height=el.scrollHeight+el.offsetHeight-el.clientHeight+'px';
+}
+document.querySelectorAll('#sched-modal textarea').forEach(el=>el.addEventListener('input',()=>fitMemo(el)));
 
 function selectWife(val, save=false){
   const chips={
@@ -1659,26 +1777,12 @@ function selectWife(val, save=false){
   window._wifeSelected=val;
 }
 
-async function saveSchedModal(){
-  if(!schedModal_date||!calDb)return;
-  const wife=window._wifeSelected||'';
-  const memo=document.getElementById('sched-memo').value.trim();
-  const memoMine=document.getElementById('sched-memo-mine').value.trim();
-  const memoWife=document.getElementById('sched-memo-wife').value.trim();
-  const special=!!window._specialSel;
-  const dateKey=schedModal_date;
-  closeSchedModal();
-  try{
-    // 메모 없으면 null로 명확히 저장 (빈 문자열로 인한 테두리 오표시 방지)
-    // memo = 작성자 없는 예전 메모, memoMine = 태일, memoWife = 솔현
-    await calDb.doc(`schedules/${dateKey}`).set({date:dateKey,wife,memo:memo||null,memoMine:memoMine||null,memoWife:memoWife||null,special,updatedAt:Date.now()});
-  }catch(e){console.error('저장 실패:',e.message);}
-}
+function saveSchedModal(){return closeSchedModal();}
 
 async function deleteSchedModal(){
   if(!schedModal_date||!calDb)return;
   const dateKey=schedModal_date;
-  closeSchedModal();
+  hideSchedModal(); // 적던 내용이 다시 저장되지 않게
   try{
     await calDb.doc(`schedules/${dateKey}`).delete();
   }catch(e){console.error('삭제 실패:',e.message);}
@@ -1904,6 +2008,7 @@ document.getElementById('dday-modal').addEventListener('click',function(e){if(e.
 
 // 모달 배경 클릭 닫기
 document.getElementById('sched-modal').addEventListener('click',function(e){if(e.target===this)closeSchedModal();});
+initSheetSwipe('sched-modal',closeSchedModal);
 
 
 function lockApp(){
