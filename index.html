@@ -379,6 +379,9 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .sched-memo-label-wife{color:#b0306a!important}
 [data-theme="dark"] .sched-memo-label-mine{color:#a9cdf7!important}
 [data-theme="dark"] .sched-memo-label-wife{color:#f5b3cc!important}
+/* 좌우로 밀어 달 넘기기: 세로 스크롤·확대는 브라우저가, 가로는 initCalSwipe가 처리 */
+.cal-wrap{position:relative;overflow:hidden;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}
+.cal-ghost{position:absolute;pointer-events:none}
 /* ── D-day ── */
 .dday-wrap{width:100%;max-width:400px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;padding:14px 14px 10px;box-shadow:var(--shadow);margin-bottom:1rem}
 .dday-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -1422,6 +1425,86 @@ function calMove(d){
   renderCal();
 }
 
+// ── 좌우로 밀어 달 넘기기 ──
+// 손가락을 오른쪽으로 밀면 -1(전달), 왼쪽으로 밀면 그 반대(다음 달). 방향을 뒤집으려면 1로 바꾸면 됨
+const CAL_SWIPE_RIGHT=-1;
+function initCalSwipe(){
+  const EDGE=24;   // 화면 양 끝은 아이폰 '뒤로 가기' 밀기에 양보
+  const LOCK=10;   // 이만큼 움직이면 가로/세로를 정함
+  const COMMIT=50; // 이만큼 밀면 달을 넘김 (빠르게 튕기면 25)
+  const wrap=document.querySelector('.cal-wrap'), body=document.getElementById('cal-body');
+  const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let g=null, swipedAt=0; // g: 진행 중인 밀기 {x,y,t,dx,on}
+  const slide=(el,from,to)=>(calm||!el.animate)?null:el.animate(
+    [{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'});
+  const clearGhost=()=>wrap.querySelectorAll('.cal-ghost').forEach(el=>el.remove());
+
+  function start(x,y){
+    g=null;
+    if(x<EDGE||x>window.innerWidth-EDGE)return;
+    g={x,y,t:Date.now(),dx:0,on:false};
+  }
+  function move(x,y){ // 가로 밀기로 정해졌으면 true
+    if(!g)return false;
+    g.dx=x-g.x;
+    if(!g.on){
+      const ax=Math.abs(g.dx), ay=Math.abs(y-g.y);
+      if(ax<LOCK&&ay<LOCK)return false;
+      if(ax<=ay*1.2){g=null;return false;} // 세로 스크롤
+      g.on=true;clearGhost();
+      if(body.getAnimations)body.getAnimations().forEach(an=>an.cancel());
+    }
+    body.style.transform=`translateX(${g.dx}px)`;
+    return true;
+  }
+  function end(cancel){ // 가로 밀기였으면 true (누르기로 치지 않음)
+    const s=g;g=null;
+    if(!s||!s.on)return false;
+    swipedAt=Date.now();
+    body.style.transform='';
+    const dist=Math.abs(s.dx), quick=dist>=25&&dist/Math.max(1,Date.now()-s.t)>0.3;
+    if(cancel||!(dist>=COMMIT||quick)){slide(body,s.dx,0);return true;}
+    // 지금 달은 민 쪽으로 나가고 새 달은 반대쪽에서 들어옴
+    const w=body.offsetWidth+12, out=s.dx>0?w:-w;
+    const ghost=body.cloneNode(true);
+    ghost.removeAttribute('id');ghost.classList.add('cal-ghost');
+    ghost.style.cssText=`left:${body.offsetLeft}px;top:${body.offsetTop}px;width:${body.offsetWidth}px`;
+    calMove(s.dx>0?CAL_SWIPE_RIGHT:-CAL_SWIPE_RIGHT);
+    wrap.appendChild(ghost);
+    const a=slide(ghost,s.dx,out);
+    if(a){a.onfinish=a.oncancel=()=>ghost.remove();slide(body,s.dx-out,0);}
+    else ghost.remove();
+    return true;
+  }
+
+  // 터치: 미는 중에 일정이 새로 와서 칸이 다시 그려져도 끊기지 않게 누른 칸 자체에 듣기
+  wrap.addEventListener('touchstart',e=>{
+    if(e.touches.length>1){end(true);return;}
+    const el=e.target, p=e.touches[0];
+    const onMove=ev=>{
+      if(ev.touches.length>1){end(true);return;}
+      if(move(ev.touches[0].clientX,ev.touches[0].clientY)&&ev.cancelable)ev.preventDefault();
+    };
+    const off=()=>{el.removeEventListener('touchmove',onMove);el.removeEventListener('touchend',onEnd);el.removeEventListener('touchcancel',onCancel);};
+    const onEnd=ev=>{off();if(end(false)&&ev.cancelable)ev.preventDefault();};
+    const onCancel=()=>{off();end(true);};
+    start(p.clientX,p.clientY);
+    el.addEventListener('touchmove',onMove,{passive:false});
+    el.addEventListener('touchend',onEnd);
+    el.addEventListener('touchcancel',onCancel);
+  },{passive:true});
+  // 컴퓨터: 마우스로 끌기
+  wrap.addEventListener('mousedown',e=>{
+    if(e.button!==0)return;
+    const onMove=ev=>move(ev.clientX,ev.clientY);
+    const onUp=()=>{removeEventListener('mousemove',onMove);removeEventListener('mouseup',onUp);end(false);};
+    start(e.clientX,e.clientY);
+    addEventListener('mousemove',onMove);addEventListener('mouseup',onUp);
+  });
+  // 밀고 난 직후의 누르기는 무시 (날짜 창이 열리지 않게)
+  wrap.addEventListener('click',e=>{if(Date.now()-swipedAt<80){e.stopPropagation();e.preventDefault();}},true);
+}
+
 function renderCal(){
   const ns=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
   document.getElementById('cal-title').textContent=calYear+'년 '+ns[calMonth];
@@ -1605,6 +1688,7 @@ function initCal(){
   // Firebase db를 shared_ prefix로 일정 공유
   calDb=makeDb('shared_');
   renderCal();
+  initCalSwipe();
   subscribeSchedules();
   subscribeDdays();
 }
