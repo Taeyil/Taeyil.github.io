@@ -2,7 +2,7 @@
   "name": "아기 노트",
   "short_name": "아기 노트",
   "start_url": "./",
-  "scope": "./",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#faf6f2",
   "theme_color": "#faf6f2",

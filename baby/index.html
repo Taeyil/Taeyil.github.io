@@ -14,16 +14,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <!--
-  ===== 같이 쓰기 설정 (선택) =====
-  비워두면 이 기기에만 저장됩니다.
-  아내와 같이 보려면:
-  1) 아래 <script> 맨 위 FIREBASE_CONFIG 에 Firebase 설정값을 넣으세요.
-  2) Firestore 규칙에 아래 내용을 추가하세요. (SHARE_KEY 는 주소를 모르면 못 찾는 비밀 열쇠 역할)
-
-     match /babynote/{key} {
-       allow get, update, create: if key.size() >= 16;
-       match /logs/{id} { allow read, write: if key.size() >= 16; }
-     }
+  ===== 두 폰에서 같이 보기 =====
+  한 폰에서 '처음 시작하기'를 누르면 코드가 나오고, 다른 폰에서 그 코드를 한 번 넣으면 같은 기록을 봅니다.
+  - 이 파일(공개 저장소)에는 코드가 없습니다. 기록은 코드로 만든 열쇠로 암호화해 Firestore babynote 에 올라갑니다.
+  - 기록은 항상 폰에도 남습니다(localStorage babynote_recs). 예전 기록(babynote_state, babynote_logs)은 지우지 않고 그대로 둡니다.
 -->
 <style>
 :root{
@@ -44,6 +38,10 @@ button{cursor:pointer}
 /* header */
 header{position:sticky;top:0;z-index:5;background:rgba(250,246,242,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .header-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:14px 16px 10px;padding-top:max(14px,env(safe-area-inset-top))}
+.home-btn{width:44px;height:44px;margin:-4px -8px -4px -10px;border-radius:12px;display:grid;place-items:center;color:var(--ink);flex:none;text-decoration:none}
+.home-btn:active{transform:scale(.94);background:var(--soft)}
+.home-btn svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.home-btn .d{fill:var(--pink);stroke:none}
 .brand{font-weight:800;font-size:19px;flex:1;letter-spacing:-.2px}
 .icon-btn{width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--sub)}
 .icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -142,11 +140,43 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 /* chart */
 .chart{width:100%;height:120px;display:block;margin:2px 0 6px}
 
+/* stats */
+.mini-seg{display:flex;gap:2px;background:var(--soft);border-radius:10px;padding:3px}
+.mini-seg button{border:0;background:none;padding:5px 11px;border-radius:8px;font-size:13px;font-weight:600;color:var(--sub)}
+.mini-seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(80,50,30,.1)}
+.mini-seg button:disabled{opacity:.3}
+.metrics{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+.metrics::-webkit-scrollbar{display:none}
+.metric{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--sub)}
+.metric.on{border-color:transparent;color:#fff;background:var(--mc)}
+.period{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.period button{border:0;background:var(--soft);width:30px;height:30px;border-radius:9px;color:var(--sub);font-weight:700;font-size:16px}
+.period button:disabled{visibility:hidden}
+.period .p{font-size:13.5px;font-weight:600}
+.sum{margin:14px 0 6px;min-height:50px}
+.sum .k{font-size:12.5px;color:var(--sub)}
+.sum .v{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.25}
+.sum .v small{font-size:14px;font-weight:700;margin-left:2px}
+.sum .v .sub{font-size:13px;font-weight:600;color:var(--sub);margin-left:8px;letter-spacing:0}
+.bars{width:100%;height:auto;display:block;overflow:visible}
+.bars text{font-size:10px;fill:#a89e98;font-family:inherit}
+.bars .hit{fill:transparent;cursor:pointer}
+
+/* share */
+.share p{margin:0 0 12px;font-size:13.5px;color:var(--sub)}
+.share p,.note{word-break:keep-all}
+.share .two{display:flex;gap:8px}
+.share .two .btn{flex:1;padding:12px 8px}
+.share.warn{background:var(--amber-soft);border-color:transparent}
+.share.warn p:last-of-type{margin-bottom:10px}
+.code{font-size:23px;font-weight:800;letter-spacing:1.5px;text-align:center;background:var(--soft);border-radius:14px;padding:16px 8px;margin-bottom:12px;-webkit-user-select:all;user-select:all}
+.linkbtn{border:0;background:none;color:var(--pink);font-weight:600;font-size:13px;padding:8px 10px 0 0}
+
 /* sheet */
 .sheet-wrap{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet-bg{position:absolute;inset:0;background:rgba(40,30,25,.35);animation:fade .2s}
-.sheet{position:relative;width:100%;max-width:560px;background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .22s ease-out}
-.handle{width:40px;height:4px;background:#e4dbd5;border-radius:9px;margin:0 auto 12px}
+.sheet{position:relative;width:100%;max-width:560px;background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;overscroll-behavior:contain;animation:up .22s ease-out}
+.handle{width:44px;height:5px;background:#e4dbd5;border-radius:9px;margin:2px auto 14px}
 .sheet h3{margin:0 0 14px;font-size:17px}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12.5px;color:var(--sub);font-weight:600;margin-bottom:5px}
@@ -165,7 +195,7 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 .note{font-size:12.5px;color:var(--sub);background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:12px}
 
 
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#3b3431;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:30;pointer-events:none;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#3b3431;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:30;pointer-events:none;max-width:92vw;text-align:center;word-break:keep-all}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
@@ -177,6 +207,7 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 <div id="app">
   <header>
     <div class="header-in">
+      <a class="home-btn" id="calBtn" href="../" aria-label="캘린더로 가기" title="캘린더"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle class="d" cx="8.4" cy="13.6" r="1.25"/><circle class="d" cx="12" cy="13.6" r="1.25"/><circle class="d" cx="15.6" cy="13.6" r="1.25"/><circle class="d" cx="8.4" cy="17.1" r="1.25"/><circle class="d" cx="12" cy="17.1" r="1.25"/></svg></a>
       <div class="brand">아기 노트</div>
       <button class="icon-btn" data-act="settings" aria-label="설정"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -190,7 +221,7 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 </div>
 
 <div id="sheet" class="sheet-wrap hidden">
-  <div class="sheet-bg" data-act="closeSheet"></div>
+  <div class="sheet-bg" data-act="requestClose"></div>
   <form class="sheet" id="sheetForm" autocomplete="off">
     <div class="handle"></div>
     <h3 id="sheetTitle"></h3>
@@ -205,14 +236,8 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 
 <script type="module">
 // ===== 설정 =====
-const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
-};
-const SHARE_KEY = "YC6yNOUPxcU5sqQT"; // 두 사람이 같은 값이면 같은 기록을 봐요
-const DOC_PATH = ["babynote", SHARE_KEY];
+const FIREBASE_CONFIG = {apiKey:"AIzaSyAOeHgseYEGdyGN6HcgUfBHD4LHhEm69tU",authDomain:"yil-hyun.firebaseapp.com",projectId:"yil-hyun",storageBucket:"yil-hyun.firebasestorage.app",messagingSenderId:"86114194305",appId:"1:86114194305:web:b468c93429a19c40bb4e80"}; // 캘린더와 같은 프로젝트
+const SHARE_COL = 'babynote'; // Firestore 컬렉션
 
 // ===== 유틸 =====
 const $ = s => document.querySelector(s);
@@ -322,74 +347,395 @@ function defaultState() {
 }
 
 // ===== 상태 & 저장소 =====
+// 화면은 state, logs 를 보고 그리고, 실제 저장은 기록(recs) 단위로 해요.
+//   recs['항목/번호'] = {v: 값 (null 이면 지운 기록), u: 고친 시각, o: 순서, m: 육아 기록이 들어갈 달}
+// 같은 기록이 두 폰에 있으면 u 가 큰(나중에 고친) 쪽을 써요. 그래서 어느 순서로 합쳐도 결과가 같아요.
 let state = defaultState();
 let logs = [];
-let store;
-let mode = 'local';
-const ui = { tab: null, dayOff: 0, open: {}, kick: null };
+const ui = { tab: null, dayOff: 0, open: {}, kick: null, st: {m: 'feed', r: 'w', off: 0, sel: null} };
 try { ui.tab = localStorage.getItem('babynote_tab'); } catch (e) {}
 
-function sortLogs() { logs.sort((a, b) => b.t - a.t); }
-
-const LocalStore = {
-  load() {
-    try {
-      const s = JSON.parse(localStorage.getItem('babynote_state') || 'null');
-      if (s) state = {...defaultState(), ...s};
-      logs = JSON.parse(localStorage.getItem('babynote_logs') || '[]');
-      const k = JSON.parse(localStorage.getItem('babynote_kick') || 'null');
-      if (k) ui.kick = k;
-    } catch (e) {}
-  },
-  save() { try { localStorage.setItem('babynote_state', JSON.stringify(state)); } catch (e) {} },
-  saveLogs() { try { localStorage.setItem('babynote_logs', JSON.stringify(logs.slice(0, 2000))); } catch (e) {} },
-  async addLog(l) { logs.push(l); sortLogs(); this.saveLogs(); render(); },
-  async updateLog(id, p) { const l = logs.find(x => x.id === id); if (l) Object.assign(l, p); sortLogs(); this.saveLogs(); render(); },
-  async delLog(id) { logs = logs.filter(x => x.id !== id); this.saveLogs(); render(); },
+const LS = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// a 에서 b 로 바뀐 칸만
+const changes = (a, b) => Object.fromEntries(Object.entries(b).filter(([k, v]) => !same(a[k] ?? '', v ?? '')));
+function hash(str) { // 내용이 같으면 두 폰에서 같은 번호가 되게
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const monthOf = t => new Date(t).toISOString().slice(0, 7);
+const SORT = {checkups: 1, body: -1, growth: -1}; // 날짜순 항목
 
-function save(...fields) { store.save(...fields); render(); }
-
-async function initFirebase() {
-  const V = '10.12.2';
-  const [appMod, fs] = await Promise.all([
-    import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
-    import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
-  ]);
-  const app = appMod.initializeApp(FIREBASE_CONFIG);
-  const db = fs.getFirestore(app);
-  const docRef = fs.doc(db, ...DOC_PATH);
-  const logCol = fs.collection(docRef, 'logs');
-
-  fs.onSnapshot(docRef, snap => {
-    if (!snap.exists()) { fs.setDoc(docRef, defaultState()); return; }
-    state = {...defaultState(), ...snap.data()};
-    render();
-  }, err => toast('불러오기 실패: ' + err.code));
-  fs.onSnapshot(fs.query(logCol, fs.orderBy('t', 'desc'), fs.limit(400)), snap => {
-    logs = snap.docs.map(d => ({...d.data(), id: d.id}));
-    render();
-  }, err => toast('기록 불러오기 실패: ' + err.code));
-
-  const fail = e => toast('저장 실패: ' + (e.code || e.message));
-  store = {
-    save: (...fields) => {
-      const p = {}; fields.forEach(f => p[f] = state[f]);
-      fs.updateDoc(docRef, p).catch(fail);
-    },
-    addLog: l => { const {id, ...rest} = l; logs.push(l); sortLogs(); render(); return fs.setDoc(fs.doc(logCol, id), rest).catch(fail); },
-    updateLog: (id, p) => fs.updateDoc(fs.doc(logCol, id), p).catch(fail),
-    delLog: id => { logs = logs.filter(x => x.id !== id); render(); return fs.deleteDoc(fs.doc(logCol, id)).catch(fail); },
-  };
+// 두 기록 중 쓸 것 (순서를 바꿔 넣어도 같은 답)
+function newer(a, b) {
+  if (!a || !b) return a || b;
+  if (a.u !== b.u) return a.u > b.u ? a : b;
+  if ((a.v === null) !== (b.v === null)) return a.v === null ? b : a;
+  return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
 }
 
+const store = {
+  recs: {}, raw: null,
 
+  load() {
+    const saved = LS.get('babynote_recs');
+    if (saved && saved.r) this.recs = saved.r;
+    else this.recs = this.fromOld(LS.get('babynote_state'), LS.get('babynote_logs'));
+    try { this.raw = localStorage.getItem('babynote_recs'); } catch (e) {}
+    ui.kick = LS.get('babynote_kick');
+    if (!saved) this.persist();
+    this.rebuild();
+  },
+
+  // 예전 저장 방식(기기마다 따로)에서 옮기기. 예전 기록은 지우지 않고 그대로 둬요
+  fromOld(old, oldLogs) {
+    const R = {}, st = old || {};
+    const has = v => v !== '' && v != null;
+    for (const f of ['name', 'dueDate', 'birthDate']) if (has(st[f])) R[f + '/'] = {v: st[f], u: 3};
+    for (const [f, defs] of [['preChecks', PRE_CHECK], ['postChecks', POST_CHECK.map(t => ['', t])]]) {
+      const left = Array.isArray(st[f]) ? [...st[f]] : null;
+      defs.forEach(([g, t], i) => {
+        const id = 'd' + hash(g + '|' + t), k = f + '/' + id, n = left ? left.findIndex(x => x.g === g && x.t === t) : -1;
+        const x = n >= 0 ? left.splice(n, 1)[0] : null;
+        // 손대지 않은 기본 항목(1) < 지운 기본 항목(2) < 체크한 항목(3)
+        R[k] = left && !x ? {v: null, u: 2} : {v: {g, t, done: !!(x && x.done)}, u: x && x.done ? 3 : 1, o: i};
+      });
+      this.addOld(R, f, left || []);
+    }
+    for (const f of ['checkups', 'body', 'contacts', 'growth']) this.addOld(R, f, st[f] || []);
+    for (const k in st.sched || {}) R['sched/' + k] = {v: st.sched[k], u: 3};
+    for (const l of oldLogs || []) if (l && l.id && l.t) { const {id, ...v} = l; R['log/' + id] = {v, u: 2, m: monthOf(l.t)}; }
+    return R;
+  },
+  addOld(R, f, list) {
+    list.forEach((x, i) => {
+      const {id, done, ...v} = x, h = 'h' + hash(JSON.stringify(Object.entries(v).sort()));
+      let k = f + '/' + h, n = 1; while (R[k]) k = f + '/' + h + '_' + (++n);
+      R[k] = {v: done === undefined ? v : {...v, done}, u: done ? 3 : 2, o: 1000 + i};
+    });
+  },
+
+  // recs → 화면용 state, logs
+  rebuild() {
+    const st = defaultState(), L = [];
+    for (const f in st) if (Array.isArray(st[f])) st[f] = [];
+    for (const key in this.recs) {
+      const rec = this.recs[key], i = key.indexOf('/'), f = key.slice(0, i), id = key.slice(i + 1);
+      if (rec.v === null) continue;
+      if (f === 'log') L.push({...rec.v, id});
+      else if (!(f in st)) continue; // 새 버전에서만 아는 항목은 건드리지 않고 보관
+      else if (Array.isArray(st[f])) st[f].push([rec.o || 0, {...rec.v, id}]);
+      else if (st[f] && typeof st[f] === 'object') st[f][id] = rec.v;
+      else st[f] = rec.v;
+    }
+    for (const f in st) if (Array.isArray(st[f])) {
+      st[f] = st[f].sort((a, b) => a[0] - b[0] || (a[1].id < b[1].id ? -1 : 1)).map(x => x[1]);
+      if (SORT[f]) st[f].sort((a, b) => SORT[f] * (a.date > b.date ? 1 : a.date < b.date ? -1 : 0));
+    }
+    state = st; logs = L.sort((a, b) => b.t - a.t || (a.id < b.id ? -1 : 1));
+  },
+
+  put(key, v, extra) {
+    const old = this.recs[key];
+    this.recs[key] = {...old, ...extra, v, u: Math.max(Date.now(), (old ? old.u : 0) + 1)};
+  },
+  commit(...shards) { this.persist(); this.rebuild(); render(); Sync.push(shards); },
+
+  // state 의 항목들을 저장: 전과 달라진 것만
+  save(...fields) {
+    for (const f of fields) {
+      const cur = state[f], seen = new Set();
+      if (Array.isArray(cur)) for (const x of cur) {
+        const {id, ...v} = x, k = f + '/' + id; seen.add(k);
+        if (!this.recs[k]) this.put(k, v, {o: Date.now()}); else if (!same(this.recs[k].v, v)) this.put(k, v);
+      }
+      else if (cur && typeof cur === 'object') for (const id in cur) { const k = f + '/' + id; seen.add(k); if (!this.recs[k] || !same(this.recs[k].v, cur[id])) this.put(k, cur[id]); }
+      else { const k = f + '/'; if (!same(this.recs[k] ? this.recs[k].v : '', cur)) this.put(k, cur); continue; }
+      for (const k in this.recs) if (k.startsWith(f + '/') && !seen.has(k) && this.recs[k].v !== null) this.put(k, null);
+    }
+    this.commit('main');
+  },
+  addLog(l) { const {id, ...v} = l, m = monthOf(l.t); this.put('log/' + id, v, {m}); this.commit(m); },
+  // full: 그사이 다른 폰에서 지운 기록을 고쳤을 때 되살릴 내용
+  updateLog(id, p, full) {
+    const k = 'log/' + id, old = this.recs[k]; if (!old || (old.v === null && !full)) return;
+    const {id: _, ...v} = old.v === null ? full : {...old.v, ...p};
+    this.put(k, v); this.commit(old.m);
+  },
+  delLog(id) { const k = 'log/' + id; if (this.recs[k]) { this.put(k, null); this.commit(this.recs[k].m); } },
+
+  // 다른 곳에서 온 기록 합치기. 바뀐 게 있으면 true
+  merge(R) {
+    let ch = false;
+    for (const k in R) { const w = newer(this.recs[k], R[k]); if (w !== this.recs[k] && !same(w, this.recs[k])) { this.recs[k] = w; ch = true; } }
+    return ch;
+  },
+  shard(name) { return Object.fromEntries(Object.entries(this.recs).filter(([, x]) => (x.m || 'main') === name)); },
+  months() { return [...new Set(Object.values(this.recs).map(x => x.m).filter(Boolean))].sort(); },
+
+  // 폰에 저장. 같은 폰의 다른 창에서 저장한 게 있으면 먼저 합쳐요
+  persist() {
+    try {
+      const now = localStorage.getItem('babynote_recs');
+      if (now && now !== this.raw) this.merge(JSON.parse(now).r || {});
+    } catch (e) {}
+    let R = this.recs;
+    for (const days of [0, 400, 100]) {
+      if (days) { // 폰 저장 공간이 모자라면, 이미 올라간 오래된 육아 기록만 폰 사본에서 덜어내요
+        const cut = Date.now() - days * DAY;
+        R = Object.fromEntries(Object.entries(this.recs).filter(([k, x]) => !(x.m && x.u < cut && Sync.has(k, x))));
+      }
+      const raw = JSON.stringify({v: 1, r: R});
+      try { localStorage.setItem('babynote_recs', raw); this.raw = raw; return true; } catch (e) {}
+    }
+    toast('폰 저장 공간이 부족해서 저장하지 못했어요');
+    return false;
+  },
+};
+function save(...fields) { store.save(...fields); }
+
+// ===== 두 폰에서 같이 보기 =====
+const CODE_ABC = '23456789ABCDEFGHJKMNPQRSTVWXYZ'; // 헷갈리는 0 O 1 I L U 는 뺌
+const CODE_LEN = 12;
+const cleanCode = c => String(c || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const showCode = c => c.match(/.{1,4}/g).join('-');
+function newCode() {
+  let c = '';
+  while (c.length < CODE_LEN) for (const n of crypto.getRandomValues(new Uint8Array(24))) if (n < 240 && c.length < CODE_LEN) c += CODE_ABC[n % 30];
+  return c;
+}
+const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 8192) t += String.fromCharCode(...u8.subarray(i, i + 8192)); return btoa(t); };
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+
+// 코드 → 저장 위치(room)와 암호화 열쇠(key). 코드를 모르면 위치도 내용도 알 수 없어요
+async function deriveRoom(code) {
+  const te = new TextEncoder(), base = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('babynote-share-v1'), iterations: 210000}, base, 512));
+  const room = [...bits.subarray(0, 16)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const key = await crypto.subtle.importKey('raw', bits.subarray(32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return {code, room, key};
+}
+async function seal(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+  return b64(out);
+}
+// 서버 문서 풀기. 없거나 망가졌으면 빈 것으로 봐요 (폰에 있는 기록으로 다시 채워짐)
+async function unseal(key, data) {
+  if (!data) return {r: {}, mo: []};
+  if (data.v > 1) throw {code: 'new-version'};
+  try {
+    const u8 = unb64(data.c), pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: u8.subarray(0, 12)}, key, u8.subarray(12));
+    const o = JSON.parse(new TextDecoder().decode(pt)); return {r: o.r || {}, mo: o.mo || []};
+  } catch (e) { return {r: {}, mo: []}; }
+}
+
+const soon = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no({code: 'timeout'}), 20000))]);
+
+const Sync = {
+  link: null, fb: null, status: 'off', remote: {}, subs: {}, dirty: new Set(), running: null, timer: 0,
+
+  get code() { return LS.get('babynote_share')?.code || ''; },
+  has(k, x) { const r = this.remote[x.m || 'main']; return !!(r && r[k] && r[k].u === x.u); }, // 서버에 올라간 기록인지
+  set(st) { if (this.status !== st) { this.status = st; render(); const el = $('#shareState'); if (el) el.textContent = this.text(); } },
+  text() {
+    return {ok: '모두 저장됐어요. 바뀐 내용은 다른 폰에도 바로 보여요.', wait: '아직 못 올린 기록이 있어요. 인터넷에 연결되면 저절로 올라가요.',
+      denied: '저장소가 막고 있어서 다른 폰과 맞추지 못하고 있어요. 기록은 이 폰에 남아 있어요.',
+      'new-version': '새 버전이 나왔어요. 앱을 완전히 껐다가 다시 열어 주세요.'}[this.status] || '연결하는 중이에요.';
+  },
+
+  async load() {
+    if (this.fb) return this.fb;
+    const V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    const [A, F] = await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-firestore.js')]);
+    return this.fb = this.fb || {F, db: F.getFirestore(A.initializeApp(FIREBASE_CONFIG))};
+  },
+  ref(name, link = this.link) { return this.fb.F.doc(this.fb.db, SHARE_COL, link.room + (name === 'main' ? '' : '-' + name)); },
+
+  // 앱을 열 때: 전에 연결한 코드가 있으면 이어서
+  async start() {
+    const code = this.code; if (!code) return;
+    try {
+      if (!this.link) this.link = await deriveRoom(code);
+      await this.load();
+      this.watch('main'); store.months().forEach(m => this.watch(m));
+      this.push(['main', ...store.months()]);
+    } catch (e) { this.fail(e); }
+  },
+  fail(e) {
+    console.warn('sync', e && (e.code || e.message));
+    this.set(e && e.code === 'permission-denied' ? 'denied' : e && e.code === 'new-version' ? 'new-version' : 'wait');
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.retry(), 20000);
+  },
+  retry() {
+    if (!this.code) return;
+    if (!this.fb || !this.link) return this.start();
+    this.watch('main'); store.months().forEach(m => this.watch(m));
+    if (this.dirty.size) this.push([]);
+  },
+
+  watch(name) {
+    if (this.subs[name]) return;
+    const link = this.link;
+    this.subs[name] = this.fb.F.onSnapshot(this.ref(name), async snap => {
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return; // 서버에서 확인된 것만
+      try { const o = await unseal(link.key, snap.data()); if (link === this.link) this.take(name, o); } catch (e) { this.fail(e); }
+    }, e => { delete this.subs[name]; this.fail(e); });
+  },
+  // 서버 내용 받기: 합치고, 이 폰에만 있는 게 있으면 올려요
+  take(name, o) {
+    this.remote[name] = o.r;
+    if (store.merge(o.r)) { store.persist(); store.rebuild(); render(); }
+    if (name === 'main') o.mo.forEach(m => this.watch(m));
+    const mine = store.shard(name), mo = name === 'main' ? store.months() : [];
+    if (Object.keys(mine).some(k => !same(newer(o.r[k], mine[k]), o.r[k])) || mo.some(m => !o.mo.includes(m))) this.push([name]);
+    else { this.dirty.delete(name); if (!this.dirty.size && !this.running) this.set('ok'); }
+  },
+
+  // 올리기: 서버의 최신 내용을 읽어 합친 뒤 한 번에 써요. 그래서 다른 폰이 먼저 올린 기록을 덮지 않아요
+  push(names) {
+    if (!this.code) return;
+    names.forEach(n => this.dirty.add(n));
+    if (names.some(n => n !== 'main')) this.dirty.add('main'); // main 에는 달 목록이 있음
+    if (!this.running) this.running = this.flush().catch(e => this.fail(e)).finally(() => { this.running = null; });
+  },
+  async flush() {
+    if (!this.fb || !this.link) return;
+    await new Promise(f => setTimeout(f, 150)); // 잇따른 저장은 한 번에
+    while (this.dirty.size) {
+      const name = this.dirty.has('main') ? 'main' : [...this.dirty][0];
+      this.dirty.delete(name);
+      try { await this.write(name, this.link); } catch (e) { this.dirty.add(name); throw e; }
+    }
+    this.set('ok');
+  },
+  async write(name, link) {
+    const {F, db} = this.fb, ref = this.ref(name, link);
+    const out = await F.runTransaction(db, async tx => {
+      const snap = await tx.get(ref), o = await unseal(link.key, snap.data());
+      const mine = store.shard(name), r = {...o.r}; let ch = !snap.exists();
+      for (const k in mine) { const w = newer(o.r[k], mine[k]); if (!same(w, o.r[k])) { r[k] = w; ch = true; } }
+      const mo = name === 'main' ? [...new Set([...o.mo, ...store.months()])].sort() : [];
+      if (mo.length !== o.mo.length) ch = true;
+      if (ch) tx.set(ref, {v: 1, c: await seal(link.key, {r, mo}), at: F.serverTimestamp()});
+      return {r, mo};
+    });
+    if (link !== this.link) return;
+    this.remote[name] = out.r;
+    if (store.merge(out.r)) { store.persist(); store.rebuild(); render(); }
+    if (name === 'main') out.mo.forEach(m => this.watch(m)); else this.watch(name);
+  },
+
+  stop() { Object.values(this.subs).forEach(f => f()); this.subs = {}; this.remote = {}; this.dirty.clear(); this.link = null; },
+
+  // 처음 시작: 새 코드로 이 폰 기록을 올려요
+  async create() {
+    const link = await deriveRoom(newCode());
+    await this.load();
+    await soon(this.write('main', link)); // 실제로 올라간 뒤에만 코드를 보여 줘요
+    this.enter(link);
+    return link.code;
+  },
+  // 받은 코드로 들어가기: 이 폰의 기록은 지우지 않고 합쳐요
+  async join(code) {
+    const link = await deriveRoom(code);
+    await this.load();
+    const snap = await soon(this.fb.F.getDocFromServer(this.ref('main', link)));
+    if (!snap.exists()) return false;
+    const o = await unseal(link.key, snap.data()), diff = [];
+    // 이름·예정일·출생일은 하나만 보이므로, 다르면 함께 쓰던 값을 쓰고 이 폰 값은 알려 줘요
+    for (const [f, label] of [['name', '이름'], ['dueDate', '출산예정일'], ['birthDate', '출생일']]) {
+      const a = store.recs[f + '/'], b = o.r[f + '/'];
+      if (!b || b.v === '' || !a) continue;
+      if (a.v !== '' && a.v !== b.v) diff.push(`${label}: 이 폰에는 ${a.v}, 지금 보이는 값은 ${b.v}`);
+      delete store.recs[f + '/'];
+    }
+    if (diff.length) LS.set('babynote_notice', diff);
+    store.merge(o.r);
+    this.enter(link);
+    return true;
+  },
+  enter(link) {
+    this.stop(); this.link = link; this.status = 'link'; LS.set('babynote_share', {code: link.code});
+    store.persist(); store.rebuild();
+    this.watch('main'); this.push(['main', ...store.months()]);
+    render();
+  },
+};
+window.addEventListener('online', () => Sync.retry());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Sync.retry(); });
+
+function shareCard() {
+  const note = LS.get('babynote_notice');
+  if (note) return `<div class="card share warn">${cardHead('두 폰에 다르게 적힌 게 있었어요')}<p>${note.map(esc).join('<br>')}</p><p>다르면 설정에서 고쳐 주세요. 두 폰에 같이 바뀌어요.</p><button class="btn full" data-act="noticeOk">확인했어요</button></div>`;
+  if (Sync.code) return ['denied', 'new-version'].includes(Sync.status) ? `<div class="card share warn">${cardHead('다른 폰과 맞추지 못하고 있어요')}<p style="margin:0">${Sync.text()}</p></div>` : '';
+  if (LS.get('babynote_share_later')) return '';
+  return `<div class="card share">${cardHead('두 폰에서 같이 보기', '', '<button class="x" data-act="shareLater" aria-label="닫기">×</button>')}
+    <p>지금은 이 폰에만 저장돼요. 한 폰에서 먼저 시작하고, 다른 폰에는 코드를 한 번만 넣으면 돼요. 적어 둔 기록은 그대로 합쳐져요.</p>
+    <div class="two"><button class="btn primary" data-act="shareStart">처음 시작하기</button><button class="btn" data-act="shareJoin">받은 코드 넣기</button></div></div>`;
+}
+function shareInfo() {
+  return Sync.code
+    ? `<div class="note"><b>두 폰에서 같이 보는 중</b><br><span id="shareState">${Sync.text()}</span><br><button type="button" class="linkbtn" data-act="shareCode">코드 보기</button><button type="button" class="linkbtn" data-act="shareJoin">다른 코드 넣기</button></div>`
+    : `<div class="note">지금은 이 폰에만 저장돼요.<br><button type="button" class="linkbtn" data-act="shareStart">같이 보기 시작하기</button><button type="button" class="linkbtn" data-act="shareJoin">받은 코드 넣기</button></div>`;
+}
+let shareBusy = false;
+const SHARE_ACT = {
+  shareLater() { LS.set('babynote_share_later', 1); render(); toast('설정에서 언제든 시작할 수 있어요'); },
+  noticeOk() { try { localStorage.removeItem('babynote_notice'); } catch (e) {} render(); },
+  async shareStart() {
+    if (shareBusy || !requestClose()) return;
+    if (!confirm('새 코드를 만들어 시작할까요?\n다른 폰에서 이미 시작했다면 취소를 누르고 받은 코드를 넣어 주세요.')) return;
+    shareBusy = true; toast('연결하는 중이에요');
+    try { await Sync.create(); SHARE_ACT.shareCode(); } catch (e) { shareFail(e); }
+    shareBusy = false;
+  },
+  shareCode() {
+    openSheet({title: '같이 보기 코드', view: true,
+      body: `<div class="code" id="codeText">${showCode(Sync.code)}</div>
+        <div class="note">다른 폰에서 아기 노트를 열고 <b>받은 코드 넣기</b>에 이 코드를 넣어 주세요. 캘린더로 열 때와 홈 화면 아이콘으로 열 때는 따로 저장되니, 둘 다 쓰면 각각 한 번씩 넣어야 해요.<br><br>폰을 바꿀 때도 필요하니 메모해 두세요. 이 코드를 아는 사람은 기록을 볼 수 있어요.</div>
+        <button type="button" class="btn full" data-act="copyCode">코드 복사하기</button>`, ok: '확인'});
+  },
+  async copyCode() {
+    try { await navigator.clipboard.writeText(showCode(Sync.code)); toast('코드를 복사했어요'); }
+    catch (e) { toast('코드를 길게 눌러 복사해 주세요'); }
+  },
+  shareJoin() {
+    if (shareBusy || !requestClose()) return;
+    openSheet({title: '받은 코드 넣기', view: true, ok: '연결하기',
+      body: fieldHtml({n: 'code', l: '코드 12자리', ph: '예) ABCD-EFGH-2345', req: 1}, '').replace('<input', '<input autocapitalize="characters" autocorrect="off" spellcheck="false"') +
+        `<div class="note">이 폰에 적어 둔 기록은 지워지지 않고 함께 보는 기록에 합쳐져요.</div>`,
+      onSubmit: async v => {
+        const code = cleanCode(v.code);
+        if (code.length !== CODE_LEN) { toast('코드는 12자리예요. 다시 확인해 주세요'); return false; }
+        if (shareBusy) return false;
+        shareBusy = true; toast('연결하는 중이에요');
+        try {
+          if (await Sync.join(code)) { hideSheet(); toast('이제 두 폰에서 같이 보여요'); }
+          else toast('맞는 코드를 찾지 못했어요. 다시 확인해 주세요');
+        } catch (e) { shareFail(e); }
+        shareBusy = false;
+        return false;
+      }});
+  },
+};
+function shareFail(e) {
+  console.warn('share', e);
+  toast(e && e.code === 'permission-denied' ? '저장소가 막고 있어요. Firebase 규칙을 확인해 주세요' : e && e.code === 'new-version' ? '앱을 완전히 껐다가 다시 열어 주세요' : '연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요');
+}
 
 // ===== 공통 UI =====
 let toastTimer;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1800);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1800 + Math.max(0, msg.length - 16) * 60);
 }
 const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const chk = (on, act, data = '') => `<button type="button" class="chk ${on ? 'on' : ''}" data-act="${act}" ${data}>${CHECK_SVG}</button>`;
@@ -398,22 +744,124 @@ const addBtn = (act, label = '+ 추가', data = '') => `<button class="add" data
 const moreBtn = (key, total, shown) => total > shown || ui.open[key] ? `<button class="more" data-act="more" data-k="${key}">${ui.open[key] ? '접기' : `더보기 (${total - shown})`}</button>` : '';
 
 // ===== 시트 (입력창) =====
-let sheetCb = null, sheetDelCb = null;
-function openSheet({title, body, onSubmit, onDelete, ok = '저장'}) {
+// 어떻게 닫든 적은 내용이 사라지지 않게: 고치는 창은 저절로 저장하고, 새로 적는 창은 저장할지 물어봐요
+let sheet = null; // {onSubmit, onDelete, edit: 이미 있는 기록을 고치는 창, view: 저장할 게 없는 창, base: 열었을 때 값}
+const sheetBg = document.querySelector('.sheet-bg');
+const formVals = () => Object.fromEntries(new FormData($('#sheetForm')).entries());
+const sheetDirty = () => !!sheet && !sheet.view && JSON.stringify(formVals()) !== sheet.base;
+function openSheet({title, body, onSubmit, onDelete, edit = !!onDelete, view = false, ok = '저장'}) {
   $('#sheetTitle').textContent = title;
   $('#sheetBody').innerHTML = body;
   $('#sheetOk').textContent = ok;
   $('#sheetDel').classList.toggle('hidden', !onDelete);
-  sheetCb = onSubmit; sheetDelCb = onDelete;
+  const el = $('#sheetForm');
+  el.style.transition = el.style.transform = el.style.animation = sheetBg.style.transition = sheetBg.style.opacity = '';
   $('#sheet').classList.remove('hidden');
+  el.scrollTop = 0;
+  sheet = {onSubmit, onDelete, edit, view, base: JSON.stringify(formVals())};
 }
-function closeSheet() { $('#sheet').classList.add('hidden'); sheetCb = sheetDelCb = null; }
+function hideSheet() {
+  sheet = null;
+  if ($('#sheet').contains(document.activeElement)) document.activeElement.blur(); // 키보드 내리기
+  $('#sheet').classList.add('hidden');
+}
+// 창 밖을 누르거나 아래로 밀었을 때. 닫히면 true
+function requestClose() {
+  if (!sheet) return true;
+  const sh = sheet;
+  if (sheetDirty()) {
+    if (!$('#sheetForm').checkValidity()) { if (!confirm('비었거나 잘못 적은 칸이 있어 저장할 수 없어요.\n적은 내용을 버리고 닫을까요?')) return false; }
+    else if (sh.edit || confirm('적은 내용을 저장할까요?\n취소를 누르면 저장하지 않고 닫아요.')) {
+      sh.onSubmit(formVals());
+      if (sh.edit) toast('바뀐 내용을 저장했어요');
+    }
+  }
+  hideSheet();
+  return true;
+}
+// 다른 앱으로 넘어갈 때도 고치던 내용은 저장
+function autoSaveSheet() {
+  if (!sheet || !sheet.edit || !sheetDirty() || !$('#sheetForm').checkValidity()) return;
+  sheet.base = JSON.stringify(formVals()); sheet.onSubmit(formVals());
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoSaveSheet(); });
+window.addEventListener('pagehide', autoSaveSheet);
+
 $('#sheetForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = Object.fromEntries(new FormData(e.target).entries());
-  const cb = sheetCb; closeSheet(); cb && cb(v);
+  e.preventDefault(); if (!sheet) return;
+  const sh = sheet, v = formVals();
+  if (sh.onSubmit && sh.view) { sh.onSubmit(v); return; } // 스스로 닫는 창
+  hideSheet(); if (sh.onSubmit) sh.onSubmit(v);
 });
-$('#sheetDel').onclick = () => { if (!confirm('삭제할까요?')) return; const cb = sheetDelCb; closeSheet(); cb && cb(); };
+$('#sheetDel').onclick = () => { if (!confirm('삭제할까요?')) return; const cb = sheet && sheet.onDelete; hideSheet(); cb && cb(); };
+
+// 아래로 밀어 닫기 (캘린더 일정 창과 같은 방식). 긴 창은 그대로 스크롤되고, 맨 위에서 아래로 밀 때만 내려가요
+(() => {
+  const LOCK = 8, COMMIT = 100, HOLD = 350, MS = 220;
+  const wrap = $('#sheet'), el = $('#sheetForm');
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let g = null, closing = false, timer = 0;
+  const place = (d, ms) => {
+    const t = ms ? `${ms}ms cubic-bezier(.2,.7,.3,1)` : '';
+    el.style.animation = 'none';
+    el.style.transition = t && `transform ${t}`; sheetBg.style.transition = t && `opacity ${t}`;
+    el.style.transform = `translateY(${d}px)`;
+    sheetBg.style.opacity = Math.max(0, 1 - d / (el.offsetHeight || 1)).toFixed(3);
+  };
+  const reset = () => { clearTimeout(timer); closing = false; for (const x of [el, sheetBg]) x.style.transition = x.style.transform = x.style.opacity = ''; };
+  const after = f => { clearTimeout(timer); if (calm) f(); else timer = setTimeout(f, MS); };
+  const drop = () => { const on = g && g.on; g = null; if (on) { place(0, calm ? 0 : MS); after(reset); } };
+  // 브라우저가 직접 스크롤해야 하는 방향
+  const natives = target => {
+    let up = false, down = false;
+    for (let x = target; x && x !== wrap; x = x.parentElement) {
+      if (x.scrollHeight <= x.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(x).overflowY)) continue;
+      if (x.scrollTop > 0) down = true;
+      if (x.scrollTop + x.clientHeight < x.scrollHeight - 1) up = true;
+    }
+    const v = window.visualViewport, r = el.getBoundingClientRect(), top = v ? v.offsetTop : 0, bottom = top + (v ? v.height : innerHeight);
+    if (r.top < top - 1) down = true;
+    if (r.bottom > bottom + 1) up = true;
+    return {up, down};
+  };
+  wrap.addEventListener('touchstart', e => {
+    if (closing) return;
+    if (e.touches.length > 1) { drop(); return; }
+    reset();
+    const p = e.touches[0], field = e.target.closest('textarea,input');
+    g = {x: p.clientX, y: p.clientY, t: Date.now(), d: 0, on: false, free: false, drag: el.contains(e.target), field, native: natives(e.target), pts: []};
+    if (e.target.closest('.code')) g.free = true; // 코드는 길게 눌러 선택
+    if (field && field === document.activeElement && field.tagName === 'TEXTAREA' && field.selectionStart !== field.selectionEnd) g.free = true;
+  }, {passive: true});
+  wrap.addEventListener('touchmove', e => {
+    if (closing) { if (e.cancelable) e.preventDefault(); return; }
+    if (!g || g.free) return;
+    const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y, now = Date.now();
+    if (!g.on) {
+      if (g.field && now - g.t > HOLD) { g.free = true; return; }
+      if (dy > 0 ? g.native.down : g.native.up) { if (Math.abs(dy) >= LOCK) g.free = true; return; }
+      if (e.cancelable) e.preventDefault(); // 뒤 화면이 스크롤되지 않게
+      if (!g.drag || Math.abs(dy) < LOCK || Math.abs(dy) <= Math.abs(dx)) return;
+      g.on = true; g.y += dy > 0 ? LOCK : -LOCK;
+    } else if (e.cancelable) e.preventDefault();
+    g.d = Math.max(0, p.clientY - g.y);
+    g.pts.push([now, p.clientY]); while (g.pts.length > 2 && now - g.pts[0][0] > 100) g.pts.shift();
+    place(g.d, 0);
+  }, {passive: false});
+  wrap.addEventListener('touchend', e => {
+    if (closing) { if (e.cancelable) e.preventDefault(); return; }
+    if (!g || !g.on) { g = null; return; }
+    if (e.cancelable) e.preventDefault(); // 끌고 난 손가락은 누르기로 치지 않음
+    const now = Date.now(), a = g.pts[0], b = g.pts[g.pts.length - 1];
+    const v = now - b[0] > 100 ? 0 : (b[1] - a[1]) / Math.max(1, b[0] - a[0]);
+    if (!(v > -.2 && (g.d >= COMMIT || (g.d >= 30 && v > .4)))) { drop(); return; }
+    g = null; closing = true;
+    place(el.offsetHeight + 40, calm ? 0 : MS);
+    after(() => { closing = false; if (requestClose()) reset(); else { place(0, calm ? 0 : MS); after(reset); } });
+  });
+  wrap.addEventListener('touchcancel', drop);
+  wrap.addEventListener('click', e => { if (closing) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 
 function fieldHtml(f, val) {
   val = val ?? f.def ?? '';
@@ -449,15 +897,18 @@ const SPECS = {
 };
 function editItem(field, id) {
   const spec = SPECS[field];
-  const item = id ? state[field].find(x => x.id === id) : null;
+  const found = id && state[field].find(x => x.id === id), item = found ? {...found} : null;
   const body = spec.fields.map(f => fieldHtml(f, item ? item[f.n] : (f.type === 'date' ? ymd(new Date()) : ''))).join('');
   openSheet({
     title: (item ? '' : '새 ') + spec.title + (item ? ' 수정' : ''),
     body,
     onSubmit: v => {
       spec.fields.forEach(f => { if (f.type === 'number') v[f.n] = num(v[f.n]); });
-      if (item) Object.assign(item, v); else state[field].push({id: uid(), ...v});
-      if (spec.sort) state[field].sort((a, b) => spec.sort * (a.date > b.date ? 1 : a.date < b.date ? -1 : 0));
+      if (item) {
+        const cur = state[field].find(x => x.id === id);
+        if (cur) Object.assign(cur, changes(item, v)); else state[field].push({...item, ...v}); // 그사이 다른 폰에서 지웠어도 고친 내용은 살림
+        Object.assign(item, v);
+      } else state[field].push({id: uid(), ...v});
       save(field);
     },
     onDelete: item ? () => { state[field] = state[field].filter(x => x.id !== id); save(field); } : null,
@@ -487,6 +938,8 @@ function renderPre() {
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="hero-foot"><span>${w >= 4 ? `이번 주엔 <b>${size}</b>만 해요` : ''}</span><span>예정일 ${fmtYMD(due)}</span></div></div>`;
   }
+
+  h += shareCard();
 
   // 검진 일정
   const cu = state.checkups;
@@ -605,6 +1058,8 @@ function renderPost() {
       <div class="hero-foot" style="margin-top:12px"><span>${fmtYMD(birth)} 출생</span><span>${left100 >= 0 ? `100일까지 <b>${left100}일</b>` : ''}</span></div></div>`;
   }
 
+  h += shareCard();
+
   // 오늘 기록
   const dayStart = addDays(t0, -ui.dayOff).getTime();
   const dayEnd = dayStart + DAY;
@@ -647,6 +1102,8 @@ function renderPost() {
   }
   h += `</div>`;
 
+  h += statsCard();
+
   // 접종·검진
   if (birth) {
     const items = SCHED.map(s => ({...s, date: s.d != null ? addDays(birth, s.d) : addMonths(birth, s.m), done: !!state.sched[s.k]}));
@@ -668,8 +1125,6 @@ function renderPost() {
   const g = state.growth;
   h += `<div class="card">${cardHead('성장 기록', '', addBtn('add', '+ 기록', 'data-f="growth"'))}`;
   if (!g.length) h += `<div class="empty">키, 몸무게, 머리둘레를 기록해 보세요</div>`;
-  const wpts = g.filter(x => x.w !== '' && x.w != null).slice().reverse();
-  if (wpts.length >= 2) h += growthChart(wpts);
   const gShown = ui.open.growth ? g : g.slice(0, 4);
   h += gShown.map(x => `<div class="row tap" data-act="edit" data-f="growth" data-id="${x.id}">
     <div class="main"><div class="t">${fmtMD(parseYmd(x.date))}</div>
@@ -682,20 +1137,201 @@ function renderPost() {
   $('#post').innerHTML = h;
 }
 
-function growthChart(pts) {
-  const W = 320, H = 120, P = 14;
-  const xs = pts.map(p => parseYmd(p.date).getTime()), ys = pts.map(p => Number(p.w));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs) || x0 + 1;
-  const y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const sx = t => P + (x1 === x0 ? 0.5 : (t - x0) / (x1 - x0)) * (W - P * 2);
-  const sy = v => H - P - (y1 === y0 ? 0.5 : (v - y0) / (y1 - y0)) * (H - P * 2 - 10);
-  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${sx(xs[i]).toFixed(1)},${sy(ys[i]).toFixed(1)}`).join(' ');
-  const area = `${path} L${sx(xs[xs.length - 1]).toFixed(1)},${H - 4} L${sx(xs[0]).toFixed(1)},${H - 4} Z`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2826f" stop-opacity=".25"/><stop offset="1" stop-color="#e2826f" stop-opacity="0"/></linearGradient></defs>
-    <path d="${area}" fill="url(#gg)"/><path d="${path}" fill="none" stroke="#e2826f" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-    ${pts.map((p, i) => `<circle cx="${sx(xs[i]).toFixed(1)}" cy="${sy(ys[i]).toFixed(1)}" r="3.5" fill="#fff" stroke="#e2826f" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}
-  </svg><div class="s muted" style="font-size:12px;display:flex;justify-content:space-between"><span>몸무게 ${ys[0]}kg</span><span>${ys[ys.length - 1]}kg</span></div>`;
+// ===== 통계 =====
+const dk = ts => ymd(new Date(ts));
+const emptyAgg = () => ({f: 0, ml: 0, bm: 0, d: 0, s: 0});
+const hasAgg = a => a && (a.f || a.d || a.s);
+
+// 기록을 날짜별로 한 번에 모으기 (수면은 자정을 넘으면 나눠서)
+function buildAgg() {
+  const m = {}, now = Date.now();
+  const get = k => m[k] || (m[k] = emptyAgg());
+  for (const l of logs) {
+    if (l.type === 'feed') {
+      const a = get(dk(l.t)); a.f++;
+      if (l.kind === '분유') a.ml += Number(l.ml) || 0; else a.bm += Number(l.min) || 0;
+    } else if (l.type === 'diaper') get(dk(l.t)).d++;
+    else if (l.type === 'sleep') {
+      let st = l.t; const e = Math.min(l.end || now, now);
+      while (st < e) {
+        const d0 = new Date(st); d0.setHours(0, 0, 0, 0);
+        const segEnd = Math.min(e, addDays(d0, 1).getTime());
+        get(dk(st)).s += (segEnd - st) / 60000; st = segEnd;
+      }
+    }
+  }
+  return m;
+}
+function hourAgg(dayStart) {
+  const hs = Array.from({length: 24}, emptyAgg), now = Date.now(), end = dayStart + DAY;
+  const hi = t => Math.floor((t - dayStart) / 3600000);
+  for (const l of logs) {
+    if (l.type === 'sleep') {
+      let st = Math.max(l.t, dayStart); const e = Math.min(l.end || now, now, end);
+      while (st < e) { const i = hi(st), he = Math.min(e, dayStart + (i + 1) * 3600000); hs[i].s += (he - st) / 60000; st = he; }
+      continue;
+    }
+    if (l.t < dayStart || l.t >= end) continue;
+    const a = hs[hi(l.t)];
+    if (l.type === 'feed') { a.f++; if (l.kind === '분유') a.ml += Number(l.ml) || 0; else a.bm += Number(l.min) || 0; }
+    else if (l.type === 'diaper') a.d++;
+  }
+  return hs;
+}
+
+const METRICS = [
+  {k: 'feed', l: '수유', u: '회', c: '#d99a45', v: a => a.f},
+  {k: 'ml', l: '분유량', u: 'ml', c: '#d99a45', v: a => a.ml},
+  {k: 'bm', l: '모유', u: '분', c: '#e2826f', v: a => a.bm},
+  {k: 'diaper', l: '기저귀', u: '회', c: '#6fa382', v: a => a.d},
+  {k: 'sleep', l: '수면', u: '', c: '#6f8fc7', v: a => a.s, sleep: 1},
+  {k: 'w', l: '몸무게', u: 'kg', c: '#e2826f', g: 1},
+  {k: 'h', l: '키', u: 'cm', c: '#e2826f', g: 1},
+  {k: 'hc', l: '머리둘레', u: 'cm', c: '#e2826f', g: 1},
+];
+const RANGES = [['d', '일'], ['w', '주'], ['m', '월'], ['y', '년']];
+
+function fmtVal(M, v, avg) {
+  if (v == null) return '-';
+  if (M.sleep) return dur(v);
+  if (M.g) return `${Math.round(v * 100) / 100}<small>${M.u}</small>`;
+  const n = avg ? Math.round(v * 10) / 10 : Math.round(v);
+  return `${n.toLocaleString()}<small>${M.u}</small>`;
+}
+const axisVal = (M, v) => M.sleep ? `${Math.round(v / 60 * 10) / 10}h` : String(Math.round(v * 100) / 100);
+function niceMax(v) {
+  if (!(v > 0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(x => n <= x + 1e-9) * p;
+}
+
+// 기간 계산: 막대 하나마다 {name, lab, d(날짜) 또는 mo(달) 또는 i(시)}
+function periodInfo(r, off) {
+  const t0 = today0();
+  if (r === 'd') {
+    const st = addDays(t0, -off);
+    return {start: st, end: addDays(st, 1), title: fmtMD(st) + (off === 0 ? ' · 오늘' : off === 1 ? ' · 어제' : ''),
+      buckets: Array.from({length: 24}, (_, i) => ({i, name: `${i}시`, lab: i % 6 === 0 ? `${i}시` : ''}))};
+  }
+  if (r === 'w') {
+    const st = addDays(t0, -((t0.getDay() + 6) % 7) - 7 * off), en = addDays(st, 7), la = addDays(en, -1);
+    return {start: st, end: en, title: `${st.getMonth() + 1}.${st.getDate()} ~ ${la.getMonth() + 1}.${la.getDate()}`,
+      buckets: Array.from({length: 7}, (_, i) => { const d = addDays(st, i); return {d, name: fmtMD(d), lab: WD[d.getDay()]}; })};
+  }
+  if (r === 'm') {
+    const st = new Date(t0.getFullYear(), t0.getMonth() - off, 1), en = new Date(st.getFullYear(), st.getMonth() + 1, 1);
+    return {start: st, end: en, title: `${st.getFullYear()}년 ${st.getMonth() + 1}월`,
+      buckets: Array.from({length: diffDays(st, en)}, (_, i) => { const d = addDays(st, i); return {d, name: fmtMD(d), lab: i % 7 === 0 ? String(i + 1) : ''}; })};
+  }
+  const st = new Date(t0.getFullYear() - off, 0, 1), en = new Date(st.getFullYear() + 1, 0, 1);
+  return {start: st, end: en, title: `${st.getFullYear()}년`,
+    buckets: Array.from({length: 12}, (_, i) => ({mo: new Date(st.getFullYear(), i, 1), name: `${i + 1}월`, lab: String(i + 1)}))};
+}
+
+function statsCard() {
+  const S = ui.st, M = METRICS.find(m => m.k === S.m);
+  if (M.g && S.r === 'd') S.r = 'y';
+  const P = periodInfo(S.r, S.off);
+  return `<div class="card"><div class="card-h"><h2>통계</h2><div class="mini-seg">${RANGES.map(([k, l]) =>
+    `<button data-act="stRange" data-k="${k}" class="${S.r === k ? 'on' : ''}" ${M.g && k === 'd' ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>
+    <div class="metrics">${METRICS.map(m => `<button class="metric ${m.k === S.m ? 'on' : ''}" style="--mc:${m.c}" data-act="stMetric" data-k="${m.k}">${m.l}</button>`).join('')}</div>
+    <div class="period"><button data-act="stPrev" aria-label="이전 기간">‹</button><span class="p">${P.title}</span><button data-act="stNext" aria-label="다음 기간" ${S.off === 0 ? 'disabled' : ''}>›</button></div>
+    ${M.g ? growthStats(M, P) : logStats(M, P)}</div>`;
+}
+
+function logStats(M, P) {
+  const S = ui.st, now = Date.now(), AG = buildAgg();
+  let vals, daysWith = 0, total = 0;
+  if (S.r === 'd') {
+    const hs = hourAgg(P.start.getTime());
+    vals = P.buckets.map(b => P.start.getTime() + b.i * 3600000 > now ? null : M.v(hs[b.i]));
+    total = vals.reduce((x, v) => x + (v || 0), 0);
+  } else if (S.r === 'y') {
+    vals = P.buckets.map(b => {
+      if (b.mo > new Date()) return null;
+      let sum = 0, n = 0;
+      for (let d = b.mo; d.getMonth() === b.mo.getMonth() && d <= today0(); d = addDays(d, 1)) {
+        const a = AG[dk(d)]; if (hasAgg(a)) { sum += M.v(a) || 0; n++; }
+      }
+      total += sum; daysWith += n;
+      return n ? sum / n : 0;
+    });
+  } else {
+    vals = P.buckets.map(b => {
+      if (b.d > today0()) return null;
+      const a = AG[dk(b.d)]; if (hasAgg(a)) daysWith++;
+      const v = a ? M.v(a) || 0 : 0; total += v; return v;
+    });
+  }
+  let sum;
+  if (S.sel != null && S.sel < vals.length && vals[S.sel] != null) {
+    sum = `<div class="k">${P.buckets[S.sel].name}${S.r === 'y' ? ' 일평균' : ''}</div><div class="v">${fmtVal(M, vals[S.sel], S.r === 'y')}</div>`;
+  } else if (S.r === 'd') {
+    sum = `<div class="k">하루 합계</div><div class="v">${fmtVal(M, total)}</div>`;
+  } else {
+    const avg = daysWith ? total / daysWith : null;
+    sum = `<div class="k">일평균 <span class="muted">(기록한 ${daysWith}일 기준)</span></div><div class="v">${fmtVal(M, avg, true)}${daysWith ? `<span class="sub">합계 ${M.sleep ? dur(total) : Math.round(total).toLocaleString() + M.u}</span>` : ''}</div>`;
+  }
+  return `<div class="sum">${sum}</div>` + barChart(M, P, vals, S.r !== 'd' && daysWith ? total / daysWith : null);
+}
+
+function barChart(M, P, vals, avg) {
+  const W = 320, H = 150, L = 30, R = 4, T = 8, B = 20, pw = W - L - R, ph = H - T - B;
+  const raw = Math.max(0, ...vals.filter(v => v != null), avg || 0);
+  const max = M.sleep ? niceMax(raw / 60) * 60 : M.u === '회' ? Math.max(2, Math.ceil(niceMax(raw) / 2) * 2) : niceMax(raw);
+  const n = vals.length, cw = pw / n, bw = Math.max(2, Math.min(22, cw * 0.62)), sel = ui.st.sel;
+  const y = v => T + ph - (v / max) * ph;
+  let g = '';
+  [0, 0.5, 1].forEach(f => {
+    const yy = y(max * f).toFixed(1);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${f ? '#f1ebe6' : '#e6ddd6'}"/><text x="${L - 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end">${axisVal(M, max * f)}</text>`;
+  });
+  vals.forEach((v, i) => {
+    const cx = L + cw * i + cw / 2, b = P.buckets[i];
+    if (v > 0) {
+      const top = y(v), hgt = T + ph - top, r = Math.min(4, bw / 2, hgt);
+      g += `<path d="M${(cx - bw / 2).toFixed(1)},${(T + ph).toFixed(1)}V${(top + r).toFixed(1)}q0,-${r} ${r},-${r}h${(bw - 2 * r).toFixed(1)}q${r},0 ${r},${r}V${(T + ph).toFixed(1)}Z" fill="${M.c}" opacity="${sel == null ? 0.9 : sel === i ? 1 : 0.35}"/>`;
+    }
+    const lab = b.lab || (sel === i ? b.name.replace(/ \(.\)/, '').split('.').pop() : '');
+    if (lab) g += `<text x="${cx.toFixed(1)}" y="${H - 5}" text-anchor="middle" ${sel === i ? 'style="fill:#3b3431;font-weight:700"' : ''}>${lab}</text>`;
+    if (v != null) g += `<rect class="hit" x="${(L + cw * i).toFixed(1)}" y="${T}" width="${cw.toFixed(1)}" height="${ph + B}" data-act="stSel" data-i="${i}"/>`;
+  });
+  if (avg) { const ya = y(avg).toFixed(1); g += `<line x1="${L}" x2="${W - R}" y1="${ya}" y2="${ya}" stroke="${M.c}" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8" pointer-events="none"/>`; }
+  return `<svg class="bars" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+
+function growthStats(M, P) {
+  const all = state.growth.filter(x => x[M.k] !== '' && x[M.k] != null).map(x => ({t: parseYmd(x.date), v: Number(x[M.k])})).sort((a, b) => a.t - b.t);
+  const pts = all.filter(p => p.t >= P.start && p.t < P.end), latest = all[all.length - 1];
+  if (!pts.length) {
+    return `<div class="sum"><div class="k">${latest ? `최근 기록 · ${fmtMD(latest.t)}` : '기록 없음'}</div><div class="v">${latest ? fmtVal(M, latest.v) : '-'}</div></div>
+      <div class="empty" style="text-align:center;padding:18px 0">이 기간에는 ${M.l} 기록이 없어요</div>`;
+  }
+  const sel = ui.st.sel != null ? pts[ui.st.sel] : null, last = pts[pts.length - 1];
+  const diff = Math.round((last.v - pts[0].v) * 100) / 100;
+  const sum = sel
+    ? `<div class="k">${fmtMD(sel.t)}</div><div class="v">${fmtVal(M, sel.v)}</div>`
+    : `<div class="k">기간 마지막 기록 · ${fmtMD(last.t)}</div><div class="v">${fmtVal(M, last.v)}${pts.length > 1 ? `<span class="sub">${diff >= 0 ? '+' : ''}${diff}${M.u}</span>` : ''}</div>`;
+  const W = 320, H = 150, L = 34, R = 10, T = 12, B = 20, pw = W - L - R, ph = H - T - B;
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+  const pd = hi - lo < 0.5 ? 0.5 : (hi - lo) * 0.15; lo -= pd; hi += pd;
+  const sx = t => L + (t - P.start) / (P.end - P.start) * pw, sy = v => T + ph - (v - lo) / (hi - lo) * ph;
+  let g = '';
+  [0, 0.5, 1].forEach(f => {
+    const v = lo + (hi - lo) * f, yy = sy(v).toFixed(1);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="${f ? '#f1ebe6' : '#e6ddd6'}"/><text x="${L - 6}" y="${(+yy + 3.5).toFixed(1)}" text-anchor="end">${Math.round(v * 10) / 10}</text>`;
+  });
+  P.buckets.forEach((b, i) => {
+    if (!b.lab) return;
+    const nx = P.buckets[i + 1] ? (P.buckets[i + 1].d || P.buckets[i + 1].mo) : P.end;
+    g += `<text x="${sx((+(b.d || b.mo) + +nx) / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle">${b.lab}</text>`;
+  });
+  g += `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p.t).toFixed(1)},${sy(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${M.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach((p, i) => {
+    const on = ui.st.sel === i, at = `cx="${sx(p.t).toFixed(1)}" cy="${sy(p.v).toFixed(1)}"`;
+    g += `<circle ${at} r="${on ? 5.5 : 4}" fill="${on ? M.c : '#fff'}" stroke="${M.c}" stroke-width="2"/><circle class="hit" ${at} r="16" data-act="stSel" data-i="${i}"/>`;
+  });
+  return `<div class="sum">${sum}</div><svg class="bars" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 
 // ===== 렌더 =====
@@ -704,7 +1340,9 @@ function render() {
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   $('#pre').classList.toggle('hidden', ui.tab !== 'pre');
   $('#post').classList.toggle('hidden', ui.tab !== 'post');
+  const mx = document.querySelector('.metrics')?.scrollLeft || 0;
   renderPre(); renderPost();
+  const me = document.querySelector('.metrics'); if (me) me.scrollLeft = mx;
 }
 
 // 기록 시간 입력: 미래 시각이면 전날로
@@ -716,13 +1354,14 @@ function timeToTs(hm, baseOff = ui.dayOff) {
 }
 const nowHM = () => fmtHM(Date.now());
 
-function saveKick() { if (mode === 'local') { try { localStorage.setItem('babynote_kick', JSON.stringify(ui.kick)); } catch (e) {} } }
+function saveKick() { try { localStorage.setItem('babynote_kick', JSON.stringify(ui.kick)); } catch (e) {} }
 
 // ===== 동작 =====
 const ACT = {
   noop() {},
   tab(d) { ui.tab = d.tab; try { localStorage.setItem('babynote_tab', d.tab); } catch (e) {} render(); window.scrollTo(0, 0); },
-  closeSheet,
+  requestClose,
+  ...SHARE_ACT,
   setVal(d) { const el = $('#sheetForm').querySelector(`[name="${d.n}"]`); if (el) el.value = d.v; },
   more(d) { ui.open[d.k] = !ui.open[d.k]; render(); },
   add(d) { editItem(d.f); },
@@ -744,7 +1383,6 @@ const ACT = {
     const p = PRESETS.find(x => x.k === d.k); if (!p || !state.dueDate) return;
     const date = ymd(addDays(addDays(parseYmd(state.dueDate), -280), p.w * 7));
     state.checkups.push({id: uid(), date, title: p.t, memo: p.note + ' 사이에 받으면 돼요', preset: p.k, done: false});
-    state.checkups.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
     save('checkups'); toast(`${p.t} 추가 (${fmtMD(parseYmd(date))})`);
   },
   toggleSched(d) { if (state.sched[d.k]) delete state.sched[d.k]; else state.sched[d.k] = ymd(new Date()); save('sched'); },
@@ -760,6 +1398,11 @@ const ACT = {
   delLog(d) { if (confirm('이 기록을 지울까요?')) store.delLog(d.id); },
 
   dayPrev() { ui.dayOff++; ui.open.tl = false; render(); },
+  stRange(d) { ui.st.r = d.k; ui.st.off = 0; ui.st.sel = null; render(); },
+  stMetric(d) { ui.st.m = d.k; ui.st.sel = null; ui.st.off = 0; if (METRICS.find(m => m.k === d.k).g && (ui.st.r === 'd' || ui.st.r === 'w')) ui.st.r = 'y'; render(); },
+  stPrev() { ui.st.off++; ui.st.sel = null; render(); },
+  stNext() { ui.st.off = Math.max(0, ui.st.off - 1); ui.st.sel = null; render(); },
+  stSel(d) { const i = Number(d.i); ui.st.sel = ui.st.sel === i ? null : i; render(); },
   dayNext() { ui.dayOff = Math.max(0, ui.dayOff - 1); ui.open.tl = false; render(); },
   logFeed(d) { feedSheet(d.k); },
   logDiaper() { diaperSheet(); },
@@ -769,7 +1412,8 @@ const ACT = {
     else { store.addLog({id: uid(), type: 'sleep', t: Date.now()}); toast('잠든 시각 기록'); }
   },
   editLog(d) {
-    const l = logs.find(x => x.id === d.id); if (!l) return;
+    const f = logs.find(x => x.id === d.id); if (!f) return;
+    const l = {...f};
     if (l.type === 'feed') feedSheet(l.kind, l);
     else if (l.type === 'diaper') diaperSheet(l);
     else if (l.type === 'sleep') sleepSheet(l);
@@ -792,7 +1436,7 @@ function feedSheet(kind, l) {
       const rec = {kind, memo: v.memo || '', t: timeToTs(v.time, l ? 0 : ui.dayOff)};
       if (l) rec.t = timeOnSameDay(l.t, v.time);
       if (isF) rec.ml = num(v.ml); else { rec.side = v.side; rec.min = num(v.min); }
-      if (l) store.updateLog(l.id, rec); else store.addLog({id: uid(), type: 'feed', ...rec});
+      if (l) editLogRec(l, rec); else store.addLog({id: uid(), type: 'feed', ...rec});
     },
     onDelete: l ? () => store.delLog(l.id) : null,
   });
@@ -804,7 +1448,7 @@ function diaperSheet(l) {
     body: fieldHtml({n:'kind', l:'종류', type:'radio', opts:['소변', '대변', '둘 다']}, val.kind) + fieldHtml({n:'time', l:'시각', type:'time', req:1}, val.time) + fieldHtml({n:'memo', l:'메모', ph:'색, 상태 등 (선택)'}, val.memo),
     onSubmit: v => {
       const rec = {kind: v.kind, memo: v.memo || '', t: l ? timeOnSameDay(l.t, v.time) : timeToTs(v.time)};
-      if (l) store.updateLog(l.id, rec); else store.addLog({id: uid(), type: 'diaper', ...rec});
+      if (l) editLogRec(l, rec); else store.addLog({id: uid(), type: 'diaper', ...rec});
     },
     onDelete: l ? () => store.delLog(l.id) : null,
   });
@@ -818,30 +1462,36 @@ function sleepSheet(l) {
       let end = '';
       if (v.end) { end = timeOnSameDay(t, v.end); if (end < t) end += DAY; }
       const p = {t}; if (end) p.end = end; else p.end = null;
-      store.updateLog(l.id, p);
+      editLogRec(l, p);
     },
     onDelete: () => store.delLog(l.id),
   });
 }
+// 창을 연 뒤 바뀐 값만 저장. 그사이 다른 폰에서 지웠으면 고친 내용으로 되살림
+function editLogRec(l, rec) {
+  const p = changes(l, rec);
+  if (Object.keys(p).length) store.updateLog(l.id, p, {...l, ...rec});
+  Object.assign(l, rec);
+}
 function timeOnSameDay(base, hm) {
+  if (hm === fmtHM(base)) return base;
   const [h, m] = hm.split(':').map(Number);
   const d = new Date(base); d.setHours(h, m, 0, 0); return d.getTime();
 }
 function settingsSheet() {
-  const info = mode === 'local'
-    ? `<div class="note">이 기기에만 저장돼요. 같이 쓰려면 파일 맨 위 Firebase 설정을 넣어주세요.</div>`
-    : `<div class="note">함께 쓰는 중이에요. 바뀐 내용은 바로 서로에게 보여요.</div>`;
+  const base = {name: state.name, dueDate: state.dueDate, birthDate: state.birthDate};
   openSheet({
-    title: '설정',
-    body: info +
+    title: '설정', edit: true,
+    body: shareInfo() +
       fieldHtml({n:'name', l:'태명 / 이름', ph:'예) 콩이'}, state.name) +
       fieldHtml({n:'dueDate', l:'출산예정일', type:'date'}, state.dueDate) +
       fieldHtml({n:'birthDate', l:'출생일 (태어나면 입력)', type:'date'}, state.birthDate),
     onSubmit: v => {
-      const wasBorn = !!state.birthDate;
-      state.name = v.name.trim(); state.dueDate = v.dueDate; state.birthDate = v.birthDate;
+      v.name = v.name.trim();
+      const p = changes(base, v), wasBorn = !!state.birthDate;
+      Object.assign(state, p); Object.assign(base, v);
       if (!wasBorn && state.birthDate) ui.tab = 'post';
-      save('name', 'dueDate', 'birthDate');
+      if (Object.keys(p).length) save(...Object.keys(p));
     },
   });
 }
@@ -859,17 +1509,9 @@ setInterval(() => { const k = $('#kickTime'); if (k && ui.kick) k.textContent = 
 setInterval(() => { if ($('#sheet').classList.contains('hidden')) render(); }, 60000);
 
 // ===== 시작 =====
-if (FIREBASE_CONFIG.apiKey) {
-  mode = 'firebase';
-  store = {save() {}, addLog() {}, updateLog() {}, delLog() {}};
-  render();
-  initFirebase().catch(e => toast('연결 실패: ' + e.message));
-} else {
-  mode = 'local';
-  store = LocalStore;
-  LocalStore.load();
-  render();
-}
+store.load();
+render();
+Sync.start();
 </script>
 </body>
 </html>
