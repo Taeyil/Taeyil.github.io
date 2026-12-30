@@ -1597,7 +1597,8 @@ function subscribeSchedules(){
     schedData={};
     snap.docs.filter(d=>d.exists).forEach(d=>{const data=d.data();if(data.date)schedData[data.date]=data;});
     renderCal();
-  },e=>console.error('sched',e));
+    schedLoaded=true;renderDdays(); // 일정 메모 → D-day 자동 표시
+  },e=>{console.error('sched',e);schedLoaded=true;renderDdays();});
 }
 
 function initCal(){
@@ -1610,7 +1611,10 @@ function initCal(){
 
 // ── D-day ──────────────────────────────
 // 저장: shared_ddays/<id> = {id,name,date:'YYYY-MM-DD',type:'once'|'yearly'|'count',createdAt,updatedAt}
+// 자동: 캘린더 일정 메모(태일·솔현·예전 메모)는 따로 저장하지 않고 schedData에서 바로 계산해 보여줌.
+//       그래서 일정을 고치거나 지우면 D-day도 따라가고, 날짜가 지나면 D-day에서만 빠지고 일정은 그대로 남음.
 let ddayList=[];
+let ddayLoaded=false, ddayError=false, schedLoaded=false;
 let unsubDday=null;
 let ddayEditId=null;
 let ddayTypeSel='once';
@@ -1673,23 +1677,61 @@ function ddaySorted(list,today){
     return (a.it.createdAt||0)-(b.it.createdAt||0);
   });
 }
+// 일정 메모에서 D-day 만들기 (오늘 이후만). 근무·특근·휴무·연차·공휴일은 제외
+function ddayFromSched(today){
+  today=today||ddayToday();
+  const key=(name,d)=>name.replace(/\s+/g,' ').trim()+'|'+ddayFmt(d);
+  // 같은 날 같은 이름으로 직접 넣은 D-day가 있으면 그것만 보여줌
+  const manual=new Set();
+  ddayList.forEach(it=>{if(it.type==='count')return;const c=ddayCalc(it,today);if(c)manual.add(key(String(it.name||''),c.target));});
+  const out=[];
+  Object.keys(schedData).forEach(dateStr=>{
+    const base=ddayParse(dateStr);
+    if(!base||ddayDiff(base,today)<0)return;
+    const data=schedData[dateStr]||{}, byName=new Map();
+    [['memoMine','👨 태일'],['memoWife','👩 솔현'],['memo','']].forEach(([f,who])=>{
+      const v=data[f];
+      if(typeof v!=='string'||!v.trim())return;
+      const name=v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).join(' · ');
+      if(manual.has(key(name,base)))return;
+      if(!byName.has(name))byName.set(name,[]);
+      if(who)byName.get(name).push(who);
+    });
+    byName.forEach((who,name)=>out.push({auto:true,name,who:who.join(' '),date:dateStr,type:'once',createdAt:Number.MAX_SAFE_INTEGER}));
+  });
+  return out;
+}
+function openSchedFromDday(dateStr){
+  const d=ddayParse(dateStr);
+  if(d)openSchedModal(dateStr,d.getDate(),d.getMonth(),d.getFullYear());
+}
 function renderDdays(){
   const el=document.getElementById('dday-list');
   if(!el)return;
-  const rows=ddaySorted(ddayList);
+  const today=ddayToday();
+  const rows=ddaySorted(ddayList.concat(ddayFromSched(today)),today);
+  const errHtml=(ddayError&&!ddayList.length)?'<div class="dday-empty">직접 넣은 D-day를 불러오지 못했어요. 새로고침해 주세요.</div>':'';
   if(!rows.length){
-    el.innerHTML='<div class="dday-empty">아직 D-day가 없어요.<br>오른쪽 위 + 를 눌러 기념일이나 여행 날짜를 넣어 보세요.</div>';
+    if(errHtml)el.innerHTML=errHtml;
+    else if(ddayLoaded&&schedLoaded)el.innerHTML='<div class="dday-empty">아직 D-day가 없어요.<br>캘린더에 일정을 적으면 여기에 자동으로 떠요.<br>기념일은 오른쪽 위 + 를 눌러 넣어 보세요.</div>';
     return;
   }
   const typeTxt={once:'',yearly:'매년',count:''};
   el.innerHTML=rows.map(({it,c})=>{
+    if(it.auto){
+      const sub=[ddayFmt(c.target),it.who?escHtml(it.who)+' 일정':'일정'].join(' · ');
+      return `<div class="dday-row" onclick="openSchedFromDday('${it.date}')">
+      <div class="dday-info"><div class="dday-name">${escHtml(it.name)}</div><div class="dday-sub">${sub}</div></div>
+      <span class="dday-num ${c.cls}">${c.num}</span>
+    </div>`;
+    }
     const showDate=it.type==='count'?ddayParse(it.date):c.target;
     const sub=[ddayFmt(showDate)+(it.type==='count'?'부터':''),typeTxt[it.type]||'',c.extra].filter(Boolean).join(' · ');
     return `<div class="dday-row" onclick="openDdayModal('${escHtml(it.id)}')">
       <div class="dday-info"><div class="dday-name">${escHtml(it.name)}</div><div class="dday-sub">${sub}</div></div>
       <span class="dday-num ${c.cls}">${c.num}</span>
     </div>`;
-  }).join('');
+  }).join('')+errHtml;
 }
 function scheduleDdayMidnight(){
   if(ddayMidnightTimer)clearTimeout(ddayMidnightTimer);
@@ -1702,8 +1744,9 @@ function subscribeDdays(){
   if(unsubDday){unsubDday();unsubDday=null;}
   unsubDday=calDb.collection('ddays').onSnapshot(snap=>{
     ddayList=snap.docs.filter(d=>d.exists).map(d=>d.data()).filter(x=>x&&x.id&&x.date);
+    ddayLoaded=true;ddayError=false;
     renderDdays();
-  },e=>{console.error('dday',e);const el=document.getElementById('dday-list');if(el&&!ddayList.length)el.innerHTML='<div class="dday-empty">D-day를 불러오지 못했어요. 새로고침해 주세요.</div>';});
+  },e=>{console.error('dday',e);ddayError=true;renderDdays();});
   scheduleDdayMidnight();
 }
 function selectDdayType(t){
