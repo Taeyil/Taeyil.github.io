@@ -429,6 +429,28 @@ input:not(.lock-pw-input),select,textarea{font-size:16px!important}
 input:not(.lock-pw-input)::placeholder,textarea::placeholder{font-size:14px}
 /* 글자가 커져도 날짜 칸이 카드 밖으로 밀려나지 않게 */
 input,select{min-width:0}
+/* ── 캘린더 코드 연결 ── */
+#share-card,#share-foot{width:100%;max-width:400px}
+.cs-card{background:var(--surface-2);border:1px solid var(--gold);border-radius:20px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:1rem;text-align:left}
+.cs-card p{font-size:14px;line-height:1.55;color:var(--text-secondary);margin:6px 0 0;word-break:keep-all}
+.cs-two{display:flex;gap:8px;margin-top:12px}
+.cs-btn{flex:1;min-height:44px;padding:10px 8px;border-radius:12px;border:1px solid var(--border);background:var(--surface-0);color:var(--text-primary);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-top:12px}
+.cs-two .cs-btn{margin-top:0}
+.cs-btn.main{background:var(--ink);border-color:var(--ink);color:var(--surface-2)}
+.cs-btn:disabled,.cs-link:disabled{opacity:.5}
+.cs-link{background:none;border:none;padding:10px 4px;font-size:13px;font-family:inherit;color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.cs-card>.cs-link{display:block;margin:4px auto -8px}
+.cs-err2{font-size:13px;color:#b8431c;line-height:1.5}
+.cs-err2:not(:empty){margin-top:8px}
+#share-foot{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--text-muted);text-align:center;margin-bottom:.5rem}
+.cs-code{font-size:23px;font-weight:700;letter-spacing:.04em;text-align:center;padding:16px 4px;margin:4px 0 8px;border:1px dashed var(--gold);border-radius:14px;background:var(--gold-soft);color:var(--ink);white-space:nowrap;-webkit-user-select:all;user-select:all;font-variant-numeric:tabular-nums}
+.cs-note{font-size:13.5px;line-height:1.6;color:var(--text-secondary);margin:10px 0;word-break:keep-all}
+.cs-count{border:1px solid var(--border);border-radius:14px;padding:4px 14px;margin-bottom:4px}
+.cs-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;font-size:14px;border-top:1px solid var(--border);color:var(--text-primary);font-variant-numeric:tabular-nums}
+.cs-row:first-child{border-top:none}
+.cs-head{font-size:12px;color:var(--text-muted);padding:7px 0}
+.cs-in{text-transform:uppercase;text-align:center;letter-spacing:.06em}
+.cs-in::placeholder{text-transform:none}
 </style>
 </head>
 <body>
@@ -449,6 +471,8 @@ input,select{min-width:0}
       <path class="g" d="M12.9 21.4c1.7 2 4.5 2 6.2 0"/>
     </svg>
   </a>
+  <!-- 코드 연결 안내 (연결 전, 또는 문제가 있을 때만 보임) -->
+  <div id="share-card"></div>
   <!-- 일정표 -->
   <div class="cal-wrap">
     <div class="cal-header">
@@ -472,6 +496,9 @@ input,select{min-width:0}
     </div>
     <div class="dday-list" id="dday-list"><div class="dday-empty">불러오는 중...</div></div>
   </div>
+
+  <!-- 코드 연결 상태와 코드 보기 -->
+  <div id="share-foot"></div>
 
   <!-- 일정 모달 -->
   <div class="sched-modal-bg" id="sched-modal">
@@ -508,6 +535,17 @@ input,select{min-width:0}
       </div>
       <button class="sched-save-btn" onclick="saveSchedModal()">저장</button>
       <button class="sched-delete-btn" onclick="deleteSchedModal()">이 날 일정 삭제</button>
+    </div>
+  </div>
+
+  <!-- 코드 연결 창 -->
+  <div class="sched-modal-bg" id="share-modal">
+    <div class="sched-modal">
+      <div class="sched-modal-title">
+        <span id="cs-title"></span>
+        <button onclick="CalShare.act.close()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#888" aria-label="닫기">✕</button>
+      </div>
+      <div id="cs-body"></div>
     </div>
   </div>
 
@@ -1795,13 +1833,400 @@ function subscribeSchedules(){
 }
 
 function initCal(){
-  // Firebase db를 shared_ prefix로 일정 공유
-  calDb=makeDb('shared_');
+  CalShare.init();
   renderCal();
   initCalSwipe();
+  calUse();
+}
+// 코드로 연결했으면 암호화된 저장소, 아니면 예전처럼 shared_ 를 봄
+function calUse(){
+  calDb=CalShare.db||makeDb('shared_');
   subscribeSchedules();
   subscribeDdays();
 }
+
+// ── 캘린더 코드 연결 (아기노트와 같은 방식) ──────────────────────────────
+// 일정과 D-day를 12자리 코드로 암호화해서 calnote 컬렉션에 저장. 코드는 저장소에 없고 각 폰의 localStorage calnote_share 에만 있음.
+// 기록 하나 = recs[열쇠] {v 값(null=지움), u 고친 시각, m 달}. 같은 기록은 나중에 고친 쪽이 남음.
+//   s/날짜/칸 = 일정의 칸 하나, d/id = D-day 하나, L/… = 예전 저장 장소(shared_schedules, shared_ddays)에서 마지막으로 옮겨 온 모습
+// 예전 저장 장소는 읽기만 하고 절대 고치거나 지우지 않음. 거기서 사라진 기록도 여기서는 지우지 않음.
+// 아직 연결 안 한 폰이 예전 장소에 적은 것은 연결된 폰이 볼 때마다 바뀐 칸만 옮겨 옴 (legacyInto).
+const CalShare=(()=>{
+  const COL='calnote', SALT='calnote-share-v1', BABY={col:'babynote',salt:'babynote-share-v1'}, MARK='started';
+  const ABC='23456789ABCDEFGHJKMNPQRSTVWXYZ', LEN=12; // 헷갈리는 0 O 1 I L U 는 뺌
+  const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch(e){return d;}};
+  const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
+  const clean=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  const show=c=>c.match(/.{1,4}/g).join('-');
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const canon=v=>Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])); // 칸 순서가 달라도 같은 기록으로 봄
+  const filled=v=>v!==null&&v!==undefined&&v!==''&&v!==false;
+  const monthOf=d=>/^\d{4}-\d{2}/.test(d)?d.slice(0,7):'etc';
+  const soon=(p,ms=20000)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
+  const newer=(a,b)=>{
+    if(!a||!b)return a||b;
+    if(a.u!==b.u)return a.u>b.u?a:b;
+    if((a.v===null)!==(b.v===null))return a.v===null?b:a;
+    return JSON.stringify(a)>=JSON.stringify(b)?a:b;
+  };
+
+  // 코드 → 저장 위치(room)와 암호화 열쇠(key)
+  function newCode(){
+    let c='';
+    while(c.length<LEN)for(const n of crypto.getRandomValues(new Uint8Array(24)))if(n<240&&c.length<LEN)c+=ABC[n%30];
+    return c;
+  }
+  async function derive(code,salt=SALT){
+    const te=new TextEncoder(), base=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveBits']);
+    const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode(salt),iterations:210000},base,512));
+    const room=[...bits.subarray(0,16)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const key=await crypto.subtle.importKey('raw',bits.subarray(32),'AES-GCM',false,['encrypt','decrypt']);
+    // 두 폰이 같은 코드인지 견주는 꼬리표. 여기서 코드나 저장 위치를 알아낼 수 없음
+    const tag=[...new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('tag'+room))).subarray(0,4)].map(x=>x.toString(16).padStart(2,'0')).join('');
+    return {code,room,key,tag};
+  }
+  async function seal(key,obj){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+    const out=new Uint8Array(12+ct.length);out.set(iv);out.set(ct,12);
+    let t='';for(let i=0;i<out.length;i+=8192)t+=String.fromCharCode(...out.subarray(i,i+8192));
+    return btoa(t);
+  }
+  // 없거나 망가졌으면 빈 것으로 봄 (폰에 있는 기록으로 다시 채워짐)
+  async function unseal(key,data){
+    if(!data)return {r:{},mo:[]};
+    if(data.v>1)throw {code:'new-version'};
+    try{
+      const u8=Uint8Array.from(atob(data.c),c=>c.charCodeAt(0));
+      const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8.subarray(0,12)},key,u8.subarray(12))));
+      return {r:o.r||{},mo:o.mo||[]};
+    }catch(e){return {r:{},mo:[]};}
+  }
+
+  // ── 폰에 있는 기록 ──
+  let recs={}, raw=null, link=null, code='';
+  const load=()=>{code=get('calnote_share',{}).code||'';raw=null;recs=code?get('calnote_recs',{}).r||{}:{};};
+  const merge=(to,from)=>{let ch=false;for(const k in from){const w=newer(to[k],from[k]);if(!same(w,to[k])){to[k]=w;ch=true;}}return ch;};
+  let warned=false;
+  function persist(){
+    try{const now=localStorage.getItem('calnote_recs');if(now&&now!==raw)merge(recs,JSON.parse(now).r||{});}catch(e){} // 같은 폰의 다른 창
+    const s=JSON.stringify({v:1,r:recs});
+    try{localStorage.setItem('calnote_recs',s);raw=s;}
+    catch(e){if(!warned){warned=true;showStatus('폰 저장 공간이 부족해요');}}
+  }
+  const shardOf=x=>x.m||'main';
+  const shard=n=>Object.fromEntries(Object.entries(recs).filter(([,x])=>shardOf(x)===n));
+  const months=()=>[...new Set(Object.values(recs).map(x=>x.m).filter(Boolean))].sort();
+  const write1=(k,v,m)=>{const o=recs[k];if(o&&same(o.v,v))return;recs[k]={v,u:Math.max(Date.now(),(o?o.u:0)+1),...(m?{m}:{})};};
+  function schedules(R=recs){
+    const by={};
+    for(const k in R)if(k.startsWith('s/')&&filled(R[k].v)){const i=k.lastIndexOf('/'),d=k.slice(2,i);(by[d]??={date:d})[k.slice(i+1)]=R[k].v;}
+    return Object.values(by);
+  }
+  const ddays=(R=recs)=>Object.keys(R).filter(k=>k.startsWith('d/')&&R[k].v).map(k=>R[k].v);
+
+  // ── 화면 쪽에 주는 저장소: makeDb('shared_') 와 같은 모양 ──
+  const subs=new Set();
+  const snapOf=c=>({docs:(c==='schedules'?schedules():ddays()).map(v=>({exists:true,data:()=>v}))});
+  const emit=()=>subs.forEach(s=>s.cb(snapOf(s.c)));
+  const db={
+    collection:c=>({onSnapshot:cb=>{const s={c,cb};subs.add(s);cb(snapOf(c));return()=>subs.delete(s);}}),
+    doc:path=>{
+      const i=path.indexOf('/'), c=path.slice(0,i), id=path.slice(i+1), m=c==='schedules'?monthOf(id):null;
+      const done=()=>{persist();emit();push([m||'main']);};
+      const save=async data=>{
+        if(c==='schedules'){for(const f in data)if(f!=='date'&&f!=='updatedAt')write1(`s/${id}/${f}`,data[f]??null,m);}
+        else write1('d/'+id,canon(data));
+        done();
+      };
+      return {set:save,update:save,delete:async()=>{
+        if(c==='schedules'){const p=`s/${id}/`;for(const k in recs)if(k.startsWith(p)&&k.lastIndexOf('/')===p.length-1)write1(k,null,m);}
+        else write1('d/'+id,null);
+        done();
+      }};
+    }
+  };
+
+  // ── 예전 저장 장소 (읽기만) ──
+  const legacy={s:null,d:null,closed:false,subs:null}; // s, d: {id: 문서}. 서버에서 확인한 것만
+  const OLD={s:'shared_schedules',d:'shared_ddays'};
+  function takeLegacy(kind,snap){
+    const o={};snap.docs.forEach(x=>{const v=canon(x.data());if(kind==='s'?v.date:v.id&&v.date)o[kind==='s'?v.date:v.id]=v;});
+    legacy[kind]=o;
+  }
+  const oldKey=(kind,id)=>`L/${kind}/${id}`, oldTime=v=>Number(v.updatedAt||v.createdAt)||1;
+  const oldFields=v=>{const {date,updatedAt,...f}=v;return f;};
+  const oldNew=(R,kind,id)=>{ // 아직 안 옮긴 모습이면 true
+    const v=legacy[kind][id], b=R[oldKey(kind,id)];
+    return !b||(b.u<=oldTime(v)&&!same(b.v,v));
+  };
+  // 예전 장소에서 바뀐 것만 R에 합침. 반드시 서버의 최신 R 위에서만 부를 것 (안 그러면 옛 값이 새 값을 덮을 수 있음)
+  function legacyInto(R,name){
+    let ch=false;
+    const take=(k,v,u,m)=>{const x={v,u,...(m?{m}:{})}, w=newer(R[k],x);if(!same(w,R[k])){R[k]=w;ch=true;}};
+    if(legacy.d&&name==='main')for(const id in legacy.d)if(oldNew(R,'d',id)){const v=legacy.d[id];take('d/'+id,v,oldTime(v));take(oldKey('d',id),v,oldTime(v));}
+    if(legacy.s&&name!=='main')for(const id in legacy.s)if(monthOf(id)===name&&oldNew(R,'s',id)){
+      const v=legacy.s[id], u=oldTime(v), was=(R[oldKey('s',id)]||{}).v, base=was?oldFields(was):{}, now=oldFields(v);
+      for(const f in now)if(was?!same(now[f]??null,base[f]??null):filled(now[f]))take(`s/${id}/${f}`,now[f]??null,u,name);
+      take(oldKey('s',id),v,u,name);
+    }
+    return ch;
+  }
+  const oldMonths=()=>legacy.s?[...new Set(Object.keys(legacy.s).map(monthOf))]:[];
+  function legacyDirty(){ // 옮겨 올 것이 있는 묶음
+    const n=new Set();
+    for(const id in legacy.d||{})if(oldNew(recs,'d',id))n.add('main');
+    for(const id in legacy.s||{})if(oldNew(recs,'s',id))n.add(monthOf(id));
+    return [...n];
+  }
+  function watchLegacy(){
+    if(legacy.subs||legacy.closed)return;
+    legacy.subs=Object.entries(OLD).map(([kind,c])=>fdb.collection(c).onSnapshot(s=>{
+      if(s.metadata.fromCache)return;
+      takeLegacy(kind,s);const n=legacyDirty();if(n.length)push(n);
+    },e=>{if(e.code==='permission-denied')legacy.closed=true;else setTimeout(()=>{stopLegacy();watchLegacy();},20000);}));
+  }
+  function stopLegacy(){(legacy.subs||[]).forEach(f=>f());legacy.subs=null;}
+  async function readLegacy(){ // 한 번 읽기. 막혀 있으면(규칙을 닫은 뒤) false
+    try{for(const kind in OLD)takeLegacy(kind,await soon(fdb.collection(OLD[kind]).get({source:'server'})));return true;}
+    catch(e){if(e.code==='permission-denied'){legacy.closed=true;legacy.s=legacy.d=null;return false;}throw e;}
+  }
+
+  // ── 서버와 맞추기 ──
+  const watching={}, dirty=new Set();
+  let running=null, timer=0, status='';
+  const ref=(name,l=link)=>fdb.collection(COL).doc(l.room+(name==='main'?'':'-'+name));
+  const setStatus=s=>{if(status!==s){status=s;render();}};
+  function fail(e){
+    console.warn('calshare',e&&(e.code||e.message||e));
+    setStatus(e&&e.code==='permission-denied'?'denied':e&&e.code==='new-version'?'new-version':'wait');
+    clearTimeout(timer);timer=setTimeout(retry,20000);
+  }
+  function retry(){
+    if(!code)return;
+    if(!link)return start();
+    watch('main');months().forEach(watch);watchLegacy();
+    if(dirty.size)push([]);
+  }
+  function watch(name){
+    if(watching[name])return;
+    const l=link;
+    watching[name]=ref(name).onSnapshot(async s=>{
+      if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;
+      try{const o=await unseal(l.key,s.data());if(l===link)take(name,o);}catch(e){fail(e);}
+    },e=>{delete watching[name];fail(e);});
+  }
+  function take(name,o){
+    if(merge(recs,o.r)){persist();emit();}
+    if(name==='main')o.mo.forEach(watch);
+    const mine=shard(name), mo=name==='main'?months():[];
+    if(Object.keys(mine).some(k=>!same(newer(o.r[k],mine[k]),o.r[k]))||mo.some(m=>!o.mo.includes(m))||legacyDirty().includes(name))push([name]); // 예전 장소에서 옮겨 올 것이 남아 있을 때도
+    else{dirty.delete(name);if(!dirty.size&&!running)setStatus('ok');}
+  }
+  function push(names){
+    if(!code)return;
+    names.forEach(n=>{dirty.add(n);if(n!=='main')dirty.add('main');}); // main 에는 달 목록이 있음
+    if(!running)running=flush().catch(fail).finally(()=>{running=null;});
+  }
+  async function flush(){
+    if(!link)return;
+    await new Promise(f=>setTimeout(f,150)); // 잇따른 저장은 한 번에
+    while(dirty.size){
+      const name=dirty.has('main')?'main':[...dirty][0], l=link;
+      dirty.delete(name);
+      try{const o=await writeShard(name,l);if(l!==link)return;accept(name,o);}catch(e){dirty.add(name);throw e;}
+    }
+    setStatus('ok');
+  }
+  function accept(name,o){
+    if(merge(recs,o.r)){persist();emit();}
+    if(name==='main')o.mo.forEach(watch);else watch(name);
+  }
+  // 서버의 최신 내용을 읽어 이 폰 기록과 예전 장소의 새 기록을 합친 뒤 한 번에 씀
+  const writeShard=(name,l)=>fdb.runTransaction(async tx=>{
+    const s=await tx.get(ref(name,l)), o=await unseal(l.key,s.data()), r={...o.r};
+    let ch=!s.exists;
+    if(merge(r,shard(name)))ch=true;
+    if(legacyInto(r,name))ch=true;
+    const mo=name==='main'?[...new Set([...o.mo,...months(),...oldMonths()])].sort():[];
+    if(mo.length!==o.mo.length)ch=true;
+    if(ch)tx.set(ref(name,l),{v:1,c:await seal(l.key,{r,mo}),at:firebase.firestore.FieldValue.serverTimestamp()});
+    return {r,mo};
+  });
+
+  async function start(){ // 전에 연결한 코드로 이어서
+    try{link=link||await derive(code);watch('main');months().forEach(watch);watchLegacy();push(['main',...months()]);checkMark();}
+    catch(e){fail(e);}
+  }
+  function stop(){Object.keys(watching).forEach(n=>{watching[n]();delete watching[n];});stopLegacy();dirty.clear();clearTimeout(timer);link=null;}
+
+  // ── 연결 표시: 누가 먼저 시작했는지만 알려 줌 (코드나 기록은 없음) ──
+  let mark=null; // null 모름, false 아직 아무도 시작 안 함, 문자열 = 시작한 쪽의 꼬리표, 'closed' = 예전 장소가 닫힘
+  async function checkMark(){
+    try{const s=await soon(fdb.collection(COL).doc(MARK).get({source:'server'}));mark=s.exists?String(s.data().t||'?'):false;}
+    catch(e){if(e.code==='permission-denied')mark=code||!await readLegacy().catch(()=>true)?'closed':null;}
+    render();
+  }
+  const writeMark=l=>fdb.collection(COL).doc(MARK).set({v:1,t:l.tag}).then(()=>{mark=l.tag;}).catch(()=>{});
+
+  // ── 연결하기 ──
+  const exists=async(col,l)=>(await soon(fdb.collection(col).doc(l.room).get({source:'server'}))).exists;
+  let busy=false, prog='';
+  const say=t=>{prog=t;const b=document.getElementById('cs-join');if(b)b.textContent=t;const el=document.getElementById('cs-prog');if(el)el.textContent=t;else render();};
+  // 모두 옮긴 뒤, 서버에서 다시 받아 풀어 보고 하나하나 견줌. 다 맞을 때만 이 폰을 새 저장소로 바꿈
+  async function connect(l){
+    const old=await readLegacy();
+    say('기록을 옮기는 중이에요');
+    const rest=[...new Set([...(await soon(writeShard('main',l))).mo,...months(),...oldMonths()])];let n=0;
+    const each=async f=>{const q=[...rest];await Promise.all([0,1,2,3].map(async()=>{while(q.length)await f(q.shift());}));};
+    await each(async m=>{await soon(writeShard(m,l));say(`기록을 옮기는 중이에요 (${++n}/${rest.length})`);});
+    say('빠진 기록이 없는지 확인하는 중이에요');
+    const S={}, read=async m=>merge(S,(await unseal(l.key,(await soon(ref(m,l).get({source:'server'}))).data())).r);
+    await read('main');await each(read);
+    const res=compare(S,old);
+    if(res.miss.length){console.warn('calshare miss',res.miss.length);throw {code:'miss',n:res.miss.length};}
+    // 여기부터 새 저장소를 씀
+    stop();merge(recs,S);
+    if(!put('calnote_share',{code:l.code}))throw {code:'no-storage'};
+    code=l.code;link=l;persist();
+    if(mark!==l.tag)await soon(writeMark(l),5000).catch(()=>{});
+    calUse();watch('main');rest.forEach(watch);watchLegacy();push(['main']);
+    return res;
+  }
+  // 예전 기록이 새 저장소(S)에 모두 있는지. 그 모습까지 옮겨 왔고(L/), 칸마다 값이 같거나 새 저장소에서 따로 고친 것이면 맞음
+  function compare(S,old){
+    const miss=[];let s=0,d=0;
+    const fine=(x,val,v)=>x&&(same(x.v,val)||x.u!==oldTime(v)), came=(kind,id,v)=>{const b=S[oldKey(kind,id)];return b&&(same(b.v,v)||b.u>oldTime(v));};
+    if(old){
+      for(const id in legacy.s){
+        const v=legacy.s[id], f=oldFields(v), ks=Object.keys(f).filter(k=>filled(f[k]));if(!ks.length)continue;
+        s++;if(!came('s',id,v)||!ks.every(k=>fine(S[`s/${id}/${k}`],f[k],v)))miss.push('s/'+id);
+      }
+      for(const id in legacy.d){d++;const v=legacy.d[id];if(!came('d',id,v)||!fine(S['d/'+id],v,v))miss.push('d/'+id);}
+    }
+    return {old,oldS:s,oldD:d,nowS:schedules(S).length,nowD:ddays(S).length,miss};
+  }
+  async function run(f){
+    if(busy)return;
+    busy=true;errMsg='';render();say('연결하는 중이에요');
+    try{return await f();}
+    catch(e){
+      console.warn('calshare',e&&(e.code||e.message||e));
+      showErr(e&&e.code==='permission-denied'?'저장소가 막고 있어서 연결하지 못했어요. 바뀐 것은 없어요.':e&&e.code==='new-version'?'캘린더를 완전히 껐다가 다시 열어 주세요.'
+        :e&&e.code==='miss'?`기록 ${e.n}개가 아직 안 옮겨졌어요. 지금 캘린더는 그대로예요. 다시 눌러 주세요.`
+        :e&&e.code==='no-storage'?'이 폰에 저장할 수 없어서 연결하지 못했어요. 바뀐 것은 없어요.'
+        :'연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. 바뀐 것은 없어요.');
+    }finally{busy=false;prog='';render();}
+  }
+  let errMsg='';
+  function showErr(t){errMsg=t;const el=document.getElementById('cs-err');if(el)el.textContent=t;}
+  const babyCode=()=>{const c=clean(get('babynote_share',{}).code);return c.length===LEN?c:'';};
+
+  const act={
+    // 아기노트와 같은 코드로, 또는 새 코드로 시작
+    startBaby(){run(async()=>{const l=await derive(babyCode());result(await connect(l),true);});},
+    start(){
+      if(busy)return;
+      if(!confirm('새 코드를 만들어 시작할까요?\n아기노트 코드나 다른 폰에서 받은 코드가 있으면 취소를 누르고 그 코드를 넣어 주세요.'))return;
+      run(async()=>{
+        await checkMark();
+        if(mark&&mark!=='closed'){showErr('조금 전에 다른 폰에서 먼저 연결했어요. 그 코드를 넣어 주세요.');return;}
+        result(await connect(await derive(newCode())),true);
+      });
+    },
+    async join(){
+      const c=clean(document.getElementById('cs-code').value);
+      if(c.length!==LEN){showErr('코드는 12자리예요. 다시 확인해 주세요.');return;}
+      errMsg='';showErr('');
+      const btn=document.getElementById('cs-join');if(btn)btn.disabled=true;
+      await run(async()=>{
+        const l=await derive(c);
+        if(code===c){close();return;}
+        if(await exists(COL,l)){result(await connect(l),false);return;}
+        // 캘린더에서는 처음 쓰는 아기노트 코드일 때
+        if(await exists(BABY.col,await derive(c,BABY.salt))){
+          if(!code&&mark&&mark!=='closed'&&!confirm('이 아기노트 코드로는 아직 캘린더가 연결되지 않았어요.\n다른 폰의 캘린더는 다른 코드로 연결돼 있어요. 그래도 이 코드로 연결할까요?')){showErr('다른 폰 캘린더 맨 아래 코드 보기에 있는 코드를 넣어 주세요.');return;}
+          result(await connect(l),true);return;
+        }
+        showErr('맞는 코드를 찾지 못했어요. 다시 확인해 주세요.');
+      });
+      const b2=document.getElementById('cs-join');if(b2){b2.disabled=false;b2.textContent='연결하기';}
+    },
+    fresh(){ // 두 폰 모두 코드를 잃어버렸을 때
+      if(busy||!confirm('새 코드로 다시 시작할까요?\n이전 코드로 연결한 뒤에 적은 일정은 다시 볼 수 없어요. 나중에 이전 코드를 찾으면 넣어서 합칠 수 있어요.'))return;
+      run(async()=>{const l=await derive(newCode()), r=await connect(l);result(r,true);});
+    },
+    async copy(){
+      try{await navigator.clipboard.writeText(show(code));showStatus('코드를 복사했어요');}
+      catch(e){showStatus('코드를 길게 눌러 복사해 주세요');}
+    },
+    openJoin(){errMsg='';open('받은 코드 넣기',`
+      <input class="dday-input cs-in" id="cs-code" type="text" maxlength="20" autocapitalize="characters" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="예) ABCD-EFGH-2345" aria-label="코드 12자리">
+      <div class="cs-note">아기노트에서 받은 코드나, 다른 폰 캘린더 맨 아래 <b>코드 보기</b>에 있는 코드를 넣어 주세요. 이 폰의 일정은 지워지지 않고 합쳐져요.</div>
+      <div class="dday-err" id="cs-err"></div>
+      <button class="sched-save-btn" id="cs-join" onclick="CalShare.act.join()">연결하기</button>`);},
+    openCode(){open('캘린더 코드',codeHtml()+`
+      <button class="sched-delete-btn cs-plain" onclick="CalShare.act.openJoin()">다른 코드 넣기</button>`);},
+    openLost(){open('코드를 모를 때',`
+      <div class="cs-note"><b>한 폰이라도 연결돼 있으면</b> 괜찮아요. 그 폰에서 캘린더 맨 아래 <b>코드 보기</b>를 누르면 코드가 나와요.<br><br><b>연결된 폰이 하나도 없고 코드도 모르면</b> 연결한 뒤에 적은 일정은 아무도 다시 볼 수 없어요. 새 코드로 다시 시작해야 해요.</div>
+      <div class="dday-err" id="cs-err"></div>
+      <button class="sched-delete-btn" onclick="CalShare.act.fresh()">새 코드로 다시 시작하기</button>`);},
+    close(){close();}
+  };
+  const codeHtml=()=>`<div class="cs-code" id="cs-codetext">${show(code)}</div>
+      <button class="sched-save-btn" onclick="CalShare.act.copy()">코드 복사하기</button>
+      <div class="cs-note">다른 폰 캘린더에서 <b>받은 코드 넣기</b>에 넣어 주세요. 홈 화면 아이콘과 사파리는 따로 저장돼서 각각 한 번씩 넣어야 해요.<br><br>코드를 <b>아이폰 메모 앱</b>에 적고 그 메모를 잠가 두세요. 두 분이 모두 잃어버리면 아무도 일정을 다시 열 수 없어요. 두 분 말고는 알려 주지 마세요.</div>`;
+  function result(r,first){
+    const row=(t,a,b)=>`<div class="cs-row"><span>${t}</span><b>${r.old?`${a} → `:''}${b}</b></div>`;
+    open(first?'캘린더를 연결했어요':'이제 두 폰에서 같이 보여요',`
+      <div class="cs-count">${r.old?'<div class="cs-row cs-head"><span></span><span>예전 기록 → 지금 보이는 기록</span></div>':''}${row('일정이 있는 날',r.oldS+'일',r.nowS+'일')}${row('직접 넣은 D-day',r.oldD+'개',r.nowD+'개')}</div>
+      <div class="cs-note">${r.old?'예전 기록이 빠짐없이 들어온 것을 하나씩 확인했어요. ':''}원래 기록은 지우지 않았어요.${r.old&&(r.nowS<r.oldS||r.nowD<r.oldD)?' 숫자가 줄어든 것은 코드로 연결한 뒤에 지운 일정이에요.':''}</div>`+(first?codeHtml():'<button class="sched-save-btn" onclick="CalShare.act.close()">확인</button>'));
+  }
+
+  // ── 화면 ──
+  const modal=()=>document.getElementById('share-modal');
+  function open(title,body){
+    document.getElementById('cs-title').textContent=title;document.getElementById('cs-body').innerHTML=body;
+    modal().classList.add('open');modal().querySelector('.sched-modal').scrollTop=0;
+  }
+  function close(){if(modal().contains(document.activeElement))document.activeElement.blur();modal().classList.remove('open');errMsg='';render();}
+  function render(){
+    const top=document.getElementById('share-card'), foot=document.getElementById('share-foot');if(!top||!foot)return;
+    const card=(t,p,b)=>`<div class="cs-card"><div class="dday-title">${t}</div><p>${p}</p><div class="cs-err2">${modal().classList.contains('open')?'':errMsg}</div>${b}</div>`;
+    const btn=(a,t,main)=>`<button class="cs-btn${main?' main':''}" onclick="CalShare.act.${a}()"${busy?' disabled':''}>${t}</button>`;
+    const text=(a,t)=>`<button class="cs-link" onclick="CalShare.act.${a}()"${busy?' disabled':''}>${t}</button>`;
+    let h='', f='';
+    if(code){
+      if(status==='denied'||status==='new-version')h=card('다른 폰과 맞추지 못하고 있어요',status==='denied'?'저장소가 막고 있어요. 적은 일정은 이 폰에 남아 있어요.':'새 버전이 나왔어요. 캘린더를 완전히 껐다가 다시 열어 주세요.','');
+      else if(link&&mark&&mark!=='closed'&&mark!==link.tag)h=card('두 폰의 코드가 서로 달라요','한 폰의 <b>코드 보기</b>에 있는 코드를 다른 폰에 넣어 주세요. 두 폰의 일정이 모두 합쳐져요.',btn('openJoin','받은 코드 넣기',1));
+      f=`<span>${status==='ok'?'코드로 연결됨 · 모두 저장됐어요':status==='wait'?'아직 못 올린 일정이 있어요. 인터넷에 연결되면 저절로 올라가요':'연결하는 중이에요'}</span>${text('openCode','코드 보기')}`;
+    }else if(busy)h=card('연결하고 있어요',`<span id="cs-prog">${prog}</span>`,'<p>끝날 때까지 이 화면을 켜 두세요.</p>');
+    else if(mark)h=card('이 캘린더는 코드로 연결돼 있어요','코드를 넣어야 새로 적은 일정이 여기에도 보여요. 코드는 먼저 연결한 폰의 캘린더 맨 아래 <b>코드 보기</b>에 있어요. 홈 화면 아이콘과 사파리는 따로라서 각각 한 번씩 넣어요.',
+      `<div class="cs-two">${btn('openJoin','받은 코드 넣기',1)}</div>${text('openLost','코드를 모르겠어요')}`);
+    else if(mark===false&&babyCode())h=card('캘린더도 코드로 연결하기','이 폰의 아기노트 코드를 그대로 써요. 지금 있는 일정과 D-day를 모두 옮기고, 원래 기록은 지우지 않아요.',
+      `<div class="cs-two">${btn('startBaby','아기노트 코드로 연결하기',1)}</div>${text('openJoin','다른 코드 넣기')}`);
+    else if(mark===false)h=card('캘린더를 코드로 연결하기','<b>아기노트 코드가 있으면</b> 받은 코드 넣기를 눌러 그 코드를 넣어 주세요. 없으면 한 폰에서만 처음 시작하기를 눌러요. 지금 있는 일정과 D-day를 모두 옮겨요.',
+      `<div class="cs-two">${btn('openJoin','받은 코드 넣기',1)}${btn('start','처음 시작하기')}</div>`);
+    if(!h&&!code&&errMsg&&!modal().classList.contains('open'))h=card('캘린더를 연결하지 못했어요','지금 캘린더는 전처럼 그대로 쓸 수 있어요.','');
+    top.innerHTML=h;foot.innerHTML=f;
+  }
+
+  async function init(){
+    load();
+    document.getElementById('share-modal').addEventListener('click',function(e){if(e.target===this&&!busy)close();});
+    initSheetSwipe('share-modal',close,()=>!busy);
+    render();
+    if(!(window.crypto&&crypto.subtle&&window.TextEncoder))return;
+    if(code){start();return;}
+    // 이 폰의 아기노트 코드로 이미 연결된 캘린더가 있으면 저절로 연결
+    await checkMark();
+    const c=babyCode();
+    if(mark&&c&&!code)run(async()=>{const l=await derive(c);if(await exists(COL,l)){await connect(l);showStatus('아기노트 코드로 캘린더도 연결했어요');}});
+  }
+  window.addEventListener('online',()=>{if(code)retry();else checkMark();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(busy)return;if(code){retry();if(link&&mark!=='closed')checkMark();}else if(!mark)checkMark();});
+  return {init,act,get db(){return code?db:null;}};
+})();
 
 // ── D-day ──────────────────────────────
 // 저장: shared_ddays/<id> = {id,name,date:'YYYY-MM-DD',type:'once'|'yearly'|'count',createdAt,updatedAt}
