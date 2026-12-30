@@ -361,7 +361,12 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .hotel-times b{font-weight:600;color:var(--text-primary);margin-right:3px}
 .hotel-times .nights{color:var(--gold);font-weight:600}
 #screen-travel{background:var(--surface-0)}
-#main-dark-btn,#dark-btn,#travel-dark-btn{border-radius:999px!important}
+/* 오른쪽 위 아기노트 버튼 */
+.baby-btn{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);border:1px solid var(--gold);box-shadow:var(--shadow);z-index:10;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.baby-btn:active{transform:scale(.94)}
+.baby-btn svg{width:32px;height:32px;fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.baby-btn .g{stroke:var(--gold)}
+.baby-btn .d{fill:var(--ink);stroke:none}
 
 /* 근무 색상: 주간=노랑, 야간=검정, 휴무=빨강 */
 .badge-day,[data-theme="dark"] .badge-day{background:#f6c92b;color:#3d2e00;font-weight:600}
@@ -433,7 +438,16 @@ input,select{min-width:0}
     <h1>태일❤️솔현 HOME</h1>
     <p>둘이 함께 보는 캘린더</p>
   </div>
-  <button onclick="toggleDark()" id="main-dark-btn" style="position:fixed;top:12px;right:12px;background:var(--surface-2,#fff);border:0.5px solid var(--border,#d8d6ce);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:16px;z-index:10">🌙</button>
+  <!-- 아기노트 열기 (baby 폴더). 화면을 내리면 같이 올라가서 달력·D-day 버튼을 가리지 않음 -->
+  <a class="baby-btn" id="baby-btn" href="baby/" aria-label="아기노트 열기" title="아기노트" draggable="false">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path class="g" d="M16 7.6C15.2 4.7 17 2.6 19 3.1c1.7.4 1.9 2.6.3 3"/>
+      <path d="M6.3 15.6a2.7 2.7 0 0 0 0 5.4M25.7 15.6a2.7 2.7 0 0 1 0 5.4"/>
+      <circle cx="16" cy="17.8" r="10.2"/>
+      <circle class="d" cx="12.2" cy="17.2" r="1.35"/><circle class="d" cx="19.8" cy="17.2" r="1.35"/>
+      <path class="g" d="M12.9 21.4c1.7 2 4.5 2 6.2 0"/>
+    </svg>
+  </a>
   <!-- 일정표 -->
   <div class="cal-wrap">
     <div class="cal-header">
@@ -575,7 +589,6 @@ input,select{min-width:0}
     <button class="header-btn" onclick="goMain()">← 메인</button>
     <span class="app-header-title">✈️ 여행 플랜</span>
     <div class="app-header-btns">
-      <button class="header-btn" id="travel-dark-btn" onclick="toggleDark()">🌙</button>
     </div>
   </div>
   <div style="font-size:11px;color:var(--text-secondary);padding:0.4rem 1rem;max-width:680px;margin:0 auto" id="travel-sync-label">연결 중...</div>
@@ -741,7 +754,6 @@ input,select{min-width:0}
     <span class="app-header-title" id="app-header-title">가계부</span>
     <div class="app-header-btns">
       <button class="header-btn" id="lock-app-btn" onclick="lockApp()" style="display:none">🔒 잠금</button>
-      <button class="header-btn" onclick="toggleDark()" id="dark-btn">🌙</button>
     </div>
   </div>
   <div style="font-size:11px;color:var(--text-secondary);padding:0.4rem 1rem;max-width:680px;margin:0 auto" id="sync-label">연결 중...</div>
@@ -1346,26 +1358,7 @@ async function setNewPw(){
 }
 
 
-// ── 다크모드 ──────────────────────────────
-function initTheme(){
-  let saved='light';try{saved=localStorage.getItem('theme')||'light';}catch(e){}
-  document.documentElement.setAttribute('data-theme',saved);
-  updateDarkBtn(saved);
-}
-function toggleDark(){
-  const current=document.documentElement.getAttribute('data-theme')||'light';
-  const next=current==='dark'?'light':'dark';
-  document.documentElement.setAttribute('data-theme',next);
-  try{localStorage.setItem('theme',next);}catch(e){}
-  updateDarkBtn(next);
-}
-function updateDarkBtn(theme){
-  const isDark=theme==='dark';
-  document.querySelectorAll('#dark-btn,#main-dark-btn,#travel-dark-btn').forEach(btn=>{
-    if(btn) btn.textContent=isDark?'☀️':'🌙';
-  });
-}
-initTheme();
+// 화면은 항상 밝은 색: 다크모드 버튼을 없애면서 예전에 저장된 'theme' 값은 읽지 않음
 
 // 페이지 로드 시 메인 설명 업데이트
 updateMainDesc();
@@ -2790,7 +2783,6 @@ function openTravel(){
   document.getElementById('screen-travel').style.display='block';
   document.getElementById('travel-sync-label').textContent='실시간 공유 중 ✓';
   subscribeTrips();
-  updateDarkBtn(document.documentElement.getAttribute('data-theme')||'light');
 }
 
 function backToTripList(){
