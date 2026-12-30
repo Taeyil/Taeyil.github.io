@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>태일❤️솔현 HOME</title>
 <link rel="apple-touch-icon" href="/cal-icon/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/cal-icon/favicon.png">
@@ -11,6 +11,8 @@
 <style>
 /* ── 공통 ── */
 *{box-sizing:border-box;margin:0;padding:0}
+/* 화면 확대·축소 막기: 밀어서 스크롤만 허용 (두 손가락 벌리기·두 번 누르기 확대 없음). 팝업 안까지 먹도록 모든 요소에 */
+*{touch-action:pan-x pan-y}
 body{font-family:-apple-system,sans-serif;background:var(--surface-0,#f5f5f3);color:var(--text-primary,#1a1a18);min-height:100vh}
 
 /* ── 메인 선택 화면 ── */
@@ -379,8 +381,8 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .sched-memo-label-wife{color:#b0306a!important}
 [data-theme="dark"] .sched-memo-label-mine{color:#a9cdf7!important}
 [data-theme="dark"] .sched-memo-label-wife{color:#f5b3cc!important}
-/* 좌우로 밀어 달 넘기기: 세로 스크롤·확대는 브라우저가, 가로는 initCalSwipe가 처리 */
-.cal-wrap{position:relative;overflow:hidden;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}
+/* 좌우로 밀어 달 넘기기: 세로 스크롤은 브라우저가, 가로는 initCalSwipe가 처리 */
+.cal-wrap{position:relative;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .cal-ghost{position:absolute;pointer-events:none}
 /* ── D-day ── */
 .dday-wrap{width:100%;max-width:400px;background:var(--surface-2);border:1px solid var(--border);border-radius:20px;padding:14px 14px 10px;box-shadow:var(--shadow);margin-bottom:1rem}
@@ -410,6 +412,11 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 .dday-check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--text-primary);cursor:pointer;user-select:none}
 .dday-check input{width:20px;height:20px;accent-color:var(--ink);margin:0;flex-shrink:0}
 .sched-chip.active-dday{background:var(--ink);border-color:var(--ink);color:var(--surface-2);font-weight:600}
+/* 아이폰은 16px보다 작은 입력칸을 누르면 화면을 저절로 확대함. 새 입력칸도 16px 아래로 줄이지 말 것 */
+input:not(.lock-pw-input),select,textarea{font-size:16px!important}
+input:not(.lock-pw-input)::placeholder,textarea::placeholder{font-size:14px}
+/* 글자가 커져도 날짜 칸이 카드 밖으로 밀려나지 않게 */
+input,select{min-width:0}
 </style>
 </head>
 <body>
@@ -1131,6 +1138,9 @@ input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-firestore-compat.min.js"></script>
 <script>
+// 화면 확대·축소 막기: 아이폰 사파리는 viewport 설정을 무시하기도 해서 두 손가락 동작을 직접 막음
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+
 // ── Firebase 초기화 ──────────────────────────────
 const firebaseConfig={
   apiKey:"AIzaSyAOeHgseYEGdyGN6HcgUfBHD4LHhEm69tU",
