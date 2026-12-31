@@ -104,6 +104,35 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 .prog{height:5px;background:var(--soft);border-radius:9px;overflow:hidden;margin:2px 0 4px}
 .prog i{display:block;height:100%;background:var(--sage)}
 
+/* 육아용품 */
+.sup-sum{position:sticky;top:var(--hd,0px);z-index:3;background:var(--card);margin:0 -16px 6px;padding:2px 16px 10px;border-bottom:1px solid var(--line)}
+.sup-tot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sup-tot div{background:var(--soft);border-radius:14px;padding:9px 12px;min-width:0}
+.sup-tot div.on{background:var(--sage-soft)}
+.sup-tot .l{display:block;font-size:12px;color:var(--sub)}
+.sup-tot b{display:block;font-size:18px;font-weight:800;letter-spacing:-.4px;overflow-wrap:anywhere}
+.sup-line{font-size:12.5px;color:var(--sub);margin-top:8px;word-break:keep-all}
+.sup-g{display:flex;align-items:center;gap:8px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:13px 0;font-weight:700;font-size:14.5px;text-align:left}
+.sup-g.first{border-top:0}
+.sup-g svg{width:16px;height:16px;flex:none;fill:none;stroke:var(--sub);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.sup-g[aria-expanded=true] svg{transform:rotate(90deg)}
+.sup-g span{flex:1}
+.sup-g small{font-size:12.5px;font-weight:600;color:var(--sub)}
+.sup-g small.all{color:var(--sage)}
+.sup-row{align-items:flex-start;gap:10px;padding:9px 0}
+.sup-row .chk{margin-top:1px}
+.sup-row .t{font-weight:500;padding:2px 0;word-break:keep-all;overflow-wrap:anywhere}
+.sup-row .t .pill{margin-left:6px;font-size:11px;padding:2px 7px;vertical-align:1px;white-space:nowrap}
+.sup-row .t .qty{font-size:12.5px;color:var(--sub);margin-left:6px}
+.sup-row .x{padding:4px 2px 8px 10px}
+.won-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.won-btn{border:1px solid var(--line);background:#fcfaf8;border-radius:10px;padding:7px 10px;font-size:13px;color:var(--sub);white-space:nowrap}
+.won-btn b{color:var(--ink);font-weight:700;margin-left:3px}
+.won-btn.paid b{color:var(--sage)}
+.won{position:relative}
+.won input{text-align:right;padding-right:34px;font-weight:700}
+.won i{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--sub);pointer-events:none}
+
 /* buttons */
 .btn{border:0;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;background:var(--soft);color:var(--ink)}
 .btn.primary{background:var(--pink);color:#fff}
@@ -277,6 +306,9 @@ const fmtHM = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d
 const dur = min => { min = Math.max(0, Math.round(min)); const h = Math.floor(min/60), m = min%60; return h ? `${h}시간${m ? ' '+m+'분' : ''}` : `${m}분`; };
 const ddayTxt = n => n > 0 ? `D-${n}` : n === 0 ? 'D-DAY' : `D+${-n}`;
 const num = v => v === '' || v == null ? '' : Number(v);
+// 금액: 저장은 숫자, 화면은 12,000 처럼
+const wonNum = v => { const d = String(v ?? '').replace(/[^0-9]/g, '').slice(0, 9); return d === '' ? '' : Number(d); };
+const comma = v => v === '' || v == null ? '' : Number(v).toLocaleString('ko-KR');
 
 // ===== 기본 데이터 =====
 const SIZES = {4:'양귀비씨',5:'참깨',6:'렌틸콩',7:'블루베리',8:'라즈베리',9:'체리',10:'방울토마토',11:'무화과',12:'라임',13:'레몬',14:'귤',15:'사과',16:'아보카도',17:'배',18:'파프리카',19:'망고',20:'바나나',21:'당근',22:'파파야',23:'자몽',24:'옥수수',25:'콜리플라워',26:'양상추',27:'브로콜리',28:'가지',29:'단호박',30:'양배추',31:'코코넛',32:'배추',33:'파인애플',34:'멜론',35:'허니듀 멜론',36:'로메인 상추',37:'근대 한 단',38:'대파 한 단',39:'작은 수박',40:'수박'};
@@ -336,8 +368,34 @@ const DANGER = ['피가 나요', '물 같은 것이 흘러요 (양수일 수 있
 const SUGGEST = {
   '서류·지원': ['맘편한 임신 통합신청 (정부24)', '보건소 임산부 등록·혜택 문의'],
   '출산 가방': ['충전기·긴 케이블', '물티슈·화장지', '텀블러·빨대', '간식', '산모 속옷·내의', '보호자 이불·세면도구', '기저귀 (신생아용)'],
-  '아기 용품': ['아기 침대·이불', '배냇저고리·바디수트', '가제 손수건', '젖병·세척솔', '아기 욕조·목욕 용품', '아기 세제', '체온계', '유모차'],
 };
+
+// ===== 육아용품 =====
+// [번호, 이름, 때(b 출산 전, l 나중에), 덧붙임]. 번호가 기록의 열쇠라서 바꾸면 안 돼요. 두 폰이 같은 번호로 넣어서 겹치지 않고, 지우면 지운 표시가 남아 다시 안 생겨요
+// 목록·때는 SUPPLY_SOURCES 를 읽고 고른 것. 베개·이불·범퍼는 국가건강정보포털 '영아돌연사증후군' 안내에 따라 뺌
+const SUPPLIES = {
+  '옷·싸개': [['baenaet', '배냇저고리', 'b', '3~4벌'], ['inner', '내의·우주복', 'b', '2~3벌'], ['swaddle', '속싸개', 'b', '2장'], ['outwrap', '겉싸개', 'b', '퇴원·외출용'], ['mitten', '손싸개·발싸개', 'b'], ['hat', '모자·양말', 'b'], ['outfit', '외출복', 'l'], ['bib', '턱받이', 'l', '100일쯤']],
+  '잠자리': [['crib', '아기 침대', 'b'], ['mattress', '단단한 매트리스', 'b', '침대에 꼭 맞게'], ['sheet', '방수요·침대 시트', 'b'], ['vest', '수면조끼', 'b'], ['mobile', '모빌', 'l']],
+  '수유': [['bottle', '젖병·젖꼭지', 'b', '모유 2~3개, 분유 7~8개'], ['brush', '젖병솔·젖병 세정제', 'b'], ['formula', '분유', 'l', '수유 방법에 따라'], ['fcase', '휴대용 분유통', 'l'], ['steril', '젖병 소독기·건조대', 'l'], ['pot', '분유 포트', 'l'], ['pump', '유축기·모유 저장팩', 'l'], ['npad', '수유 패드', 'l'], ['cushion', '수유 쿠션', 'l']],
+  '기저귀·빨래': [['diaper', '신생아 기저귀', 'b', '30장쯤'], ['wipes', '물티슈', 'b'], ['gauze', '가제 손수건', 'b', '10장 넘게'], ['mat', '기저귀 갈이대·방수 매트', 'b'], ['cream', '기저귀 발진 크림', 'b'], ['soap', '아기 세제', 'b'], ['bin', '기저귀 쓰레기통', 'l']],
+  '목욕·건강': [['tub', '아기 욕조', 'b'], ['towel', '목욕 수건', 'b', '2~3장'], ['wash', '바디워시·샴푸', 'b'], ['lotion', '보습 로션', 'b'], ['thermo', '체온계', 'b'], ['nail', '손톱가위', 'b'], ['swab', '아기 면봉', 'b']],
+  '외출': [['carseat', '카시트', 'b', '퇴원하는 날부터'], ['carrier', '아기띠', 'l'], ['stroller', '유모차', 'l'], ['bag', '기저귀 가방', 'l']],
+  '놀이·이유식': [['pacifier', '공갈젖꼭지', 'l'], ['toy', '딸랑이·장난감', 'l'], ['playmat', '놀이 매트', 'l', '2~3개월쯤'], ['teether', '치발기', 'l', '4~6개월쯤'], ['spoon', '이유식 그릇·숟가락', 'l', '4~6개월쯤'], ['chair', '이유식 의자', 'l', '4~6개월쯤']],
+};
+const SUPPLY_ETC = '기타', SUPPLY_WHEN = {b: '출산 전', l: '나중에'};
+const SUPPLY_DEF = {}; // 번호 → {v: 처음 값, q: 덧붙임}
+for (const g in SUPPLIES) for (const [k, t, w, q] of SUPPLIES[g]) SUPPLY_DEF['d-' + k] = {v: {g, t, w, done: false, price: '', paid: ''}, q};
+// 전에 준비 체크리스트의 '아기 용품'에 넣은 것은 그 기록 그대로 육아용품에 모아 보여요. 같은 물건이면 미리 넣은 쪽을 숨김
+const SUPPLY_OLD = '아기 용품';
+const SUPPLY_SAME = {'아기 침대·이불': 'd-crib', '배냇저고리·바디수트': 'd-baenaet', '가제 손수건': 'd-gauze', '젖병·세척솔': 'd-bottle', '아기 욕조·목욕 용품': 'd-tub', '아기 세제': 'd-soap', '체온계': 'd-thermo', '유모차': 'd-stroller'};
+const SUPPLY_SOURCES = [
+  ['출산준비', '임신육아종합포털 아이사랑 · 아기용품과 개수', 'https://www.childcare.go.kr/?menuno=266'],
+  ['영아돌연사증후군', '질병관리청 국가건강정보포털 · 잠자리에 두지 않을 것', 'https://health.kdca.go.kr/healthinfo/biz/health/gnrlzHealthInfo/gnrlzHealthInfo/gnrlzHealthInfoView.do?cntnts_sn=5467'],
+  ['출산 준비물 목록', '매일아이', 'https://www.maeili.com/cms/contents/contentsView.do?idx=930&categoryCd1=2&categoryCd2=1&categoryCd3=1&reCome=1&gubn=2'],
+  ['신생아 용품 우선순위', '베이비뉴스 · 먼저 살 것과 나중에 살 것', 'https://www.ibabynews.com/contents/newborn-essentials-priority-list'],
+  ['0~6개월 아기 준비물', '베이비초이서 · 먼저 살 것과 나중에 살 것', 'https://babychoicer.com/baby-essential-item/'],
+  ['출산 준비물 전체 목록', '처음육아', 'https://cheoeumyuga.com/guides/newborn-checklist'],
+];
 
 const PRE_CHECK = [
   ['서류·지원','임신 확인서 발급'],
@@ -410,7 +468,7 @@ function defaultState() {
   return {
     dueDate: '', birthDate: '', name: '',
     checkups: [], body: [], contacts: [], growth: [], sched: {},
-    asks: [], guide: {},
+    asks: [], guide: {}, supplies: [], // supplies 의 기본 목록은 store.seedSupplies 가 넣음
     // body, contr, height, preW, parity 와 kick 기록: 화면에서는 뺐지만(2026-12-31 요청) 저장된 것은 지우지 않고 그대로 보관·공유
     contr: [], height: '', preW: '', parity: '',
     preChecks: PRE_CHECK.map(([g, t]) => ({id: uid(), g, t, done: false})),
@@ -466,7 +524,14 @@ const store = {
     } catch (e) {}
     if (saved && saved.r) this.recs = saved.r;
     this.importOld();
+    this.seedSupplies();
     this.rebuild();
+  },
+  // 육아용품 기본 목록: 한 번도 없던 것만 넣어요. u 가 1 이라서 고치거나 지운 기록(다른 폰 것도)이 항상 이김
+  seedSupplies() {
+    let n = 0;
+    Object.keys(SUPPLY_DEF).forEach((id, i) => { if (!this.recs['supplies/' + id]) { this.recs['supplies/' + id] = {v: {...SUPPLY_DEF[id].v}, u: 1, o: i}; n++; } });
+    if (n) this.persist();
   },
   // 예전 저장 칸에 아직 안 옮긴 내용이 있으면 가져와요. 휴대폰이 옛 화면을 잠깐 더 보여 줘서 그 사이 적은 것도 빠지지 않게, 바뀔 때마다 다시 봐요
   importOld() {
@@ -574,6 +639,7 @@ const store = {
       else if (f === 'log') add('육아 기록');
       else if (ONE.includes(f)) add('이름·날짜');
       else if (f === 'preChecks' || f === 'postChecks') { if (v.done || id[0] !== 'd') add('체크리스트'); }
+      else if (f === 'supplies') { if (this.recs[k].u > 1) add('육아용품'); }
       else add({checkups: '검진', contacts: '연락처', growth: '성장', sched: '접종·검진 완료', asks: '물어볼 것'}[f] || '기타');
     }
     return c;
@@ -1017,6 +1083,7 @@ function fieldHtml(f, val) {
   if (f.type === 'textarea') input = `<textarea ${attrs}>${esc(val)}</textarea>`;
   else if (f.type === 'select') input = `<select ${attrs}>${f.opts.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
   else if (f.type === 'radio') input = `<div class="radio">${f.opts.map(o => `<label><input type="radio" name="${f.n}" value="${esc(o)}" ${o === val ? 'checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+  else if (f.type === 'won') input = `<div class="won"><input type="text" inputmode="numeric" data-won ${attrs} value="${comma(val)}"><i>원</i></div>`;
   else input = `<input type="${f.type || 'text'}" ${attrs} value="${esc(val)}" ${f.step ? `step="${f.step}"` : ''} ${f.type === 'number' ? 'inputmode="decimal"' : ''}>`;
   const chips = f.chips ? `<div class="chips">${f.chips.map(c => `<button type="button" class="chip" data-act="setVal" data-n="${f.n}" data-v="${c}">${c}${f.unit || ''}</button>`).join('')}</div>` : '';
   return `<div class="field"><label>${f.l}</label>${input}${chips}</div>`;
@@ -1144,6 +1211,7 @@ function renderPre() {
 
   // 준비 체크리스트
   h += checklistCard('준비 체크리스트', 'preChecks', true);
+  h += supplyCard();
 
   // 연락처
   h += `<div class="card">${cardHead('병원·조리원', '', addBtn('add', '+ 추가', 'data-f="contacts"'))}`;
@@ -1156,8 +1224,90 @@ function renderPre() {
   $('#pre').innerHTML = h;
 }
 
+// ===== 육아용품 체크리스트 =====
+// 화면에 보일 목록. f 는 기록이 들어 있는 곳(supplies, 또는 전에 준비 체크리스트에 넣은 preChecks), dup 은 그 때문에 숨긴 기본 항목
+function supplyList() {
+  const old = state.preChecks.filter(x => x.g === SUPPLY_OLD), hide = {}, rest = [];
+  const val = (x, d) => ({id: x.id, t: x.t, w: x.w || d.w || 'b', done: !!x.done, price: x.price ?? '', paid: x.paid ?? ''});
+  for (const x of old) {
+    const id = SUPPLY_SAME[x.t], r = id && store.recs['supplies/' + id];
+    if (r && r.v && r.u === 1 && !hide[id]) hide[id] = x; else rest.push(x);
+  }
+  const fromOld = (x, dup) => { const d = (SUPPLY_DEF[SUPPLY_SAME[x.t]] || {v: {}}).v; return {f: 'preChecks', dup, g: x.sg || d.g || SUPPLY_ETC, ...val(x, d)}; };
+  const list = state.supplies.map(x => hide[x.id] ? fromOld(hide[x.id], x.id)
+    : {f: 'supplies', g: x.g || SUPPLY_ETC, ...val(x, {}), q: SUPPLY_DEF[x.id] && SUPPLY_DEF[x.id].v.t === x.t ? SUPPLY_DEF[x.id].q : ''});
+  return list.concat(rest.map(x => fromOld(x)));
+}
+const supplyItem = d => supplyList().find(x => x.id === d.id && x.f === d.f);
+const supplyGroups = list => [...new Set([...Object.keys(SUPPLIES), ...list.map(x => x.g).filter(g => g !== SUPPLY_ETC), SUPPLY_ETC])];
+// 고친 칸만 저장. 그사이 다른 폰에서 지웠으면 고친 내용으로 되살림
+function putSupply(it, p) {
+  const v = {...p}; if (it.f === 'preChecks' && 'g' in v) { v.sg = v.g; delete v.g; }
+  const cur = state[it.f].find(x => x.id === it.id);
+  if (cur) Object.assign(cur, v);
+  else { const {f, dup, q, g, ...x} = it; state[f].push({...x, ...(f === 'preChecks' ? {g: SUPPLY_OLD, sg: g} : {g}), ...v}); }
+  dropDup(it);
+}
+// 숨겨 둔 같은 기본 항목은 함께 지워서, 이름을 바꾸거나 지웠을 때 다시 나타나지 않게
+function dropDup(it) { if (it.dup) state.supplies = state.supplies.filter(x => x.id !== it.dup); save(it.f, 'supplies'); }
+
+function supplyCard() {
+  const all = supplyList(), sum = (l, k) => l.reduce((a, x) => a + (x[k] === '' ? 0 : x[k]), 0);
+  const done = all.filter(x => x.done).length, soon = all.filter(x => !x.done && x.w === 'b').length;
+  const both = all.filter(x => x.price !== '' && x.paid !== ''), gap = sum(both, 'price') - sum(both, 'paid');
+  let h = `<div class="card" id="supplies">${cardHead('육아용품 체크리스트', `${done}/${all.length}`, addBtn('addSupply'))}
+    <div class="sup-sum"><div class="sup-tot"><div><span class="l">금액 총액</span><b>${comma(sum(all, 'price'))}원</b></div><div class="on"><span class="l">실제 구매 총액</span><b>${comma(sum(all, 'paid'))}원</b></div></div>
+    <div class="sup-line">${!all.length ? '살 물건을 추가해 보세요' : soon ? `출산 전에 살 것 ${soon}개 남았어요` : '출산 전에 살 것은 다 샀어요'}${both.length ? `<br>두 금액을 다 적은 ${both.length}개는 ${gap ? `금액보다 <b>${comma(Math.abs(gap))}원</b> ${gap > 0 ? '덜' : '더'} 썼어요` : '금액 그대로 샀어요'}` : ''}</div></div>`;
+  const groups = supplyGroups(all).map(g => [g, all.filter(x => x.g === g)]).filter(x => x[1].length);
+  groups.forEach(([g, l], i) => {
+    const on = !!ui.open['spl_' + g], n = l.filter(x => x.done).length;
+    h += `<button class="sup-g ${i ? '' : 'first'}" data-act="more" data-k="spl_${esc(g)}" aria-expanded="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>${esc(g)}</span><small class="${n === l.length ? 'all' : ''}">${n}/${l.length}</small></button>`;
+    if (on) h += [...l.filter(x => x.w === 'b'), ...l.filter(x => x.w !== 'b')].map(supplyRow).join('');
+  });
+  const open = groups.length && groups.every(([g]) => ui.open['spl_' + g]);
+  return h + `<div class="links">${groups.length ? `<button class="linkbtn" data-act="supplyAll">${open ? '모두 접기' : '모두 펼치기'}</button>` : ''}<button class="linkbtn gray" data-act="supplyInfo">목록 참고한 곳</button></div></div>`;
+}
+function supplyRow(x) {
+  const d = `data-f="${x.f}" data-id="${x.id}"`;
+  const won = (k, l) => `<button class="won-btn ${k}" data-act="editSupply" data-k="${k}" ${d}>${x[k] === '' ? l + ' 적기' : `${k === 'paid' ? '실제' : l}<b>${comma(x[k])}원</b>`}</button>`;
+  return `<div class="row sup-row ${x.done ? 'done' : ''}">${chk(x.done, 'toggleSupply', `${d} aria-label="${esc(x.t)} 샀어요"`)}
+    <div class="main"><div class="t" data-act="editSupply" ${d}>${esc(x.t)}${x.q ? `<span class="qty">${esc(x.q)}</span>` : ''}${x.done ? '' : `<span class="pill ${x.w === 'b' ? 'pink' : ''}">${SUPPLY_WHEN[x.w] || ''}</span>`}</div>
+    <div class="won-btns">${won('price', '금액')}${won('paid', '실제 금액')}</div></div><button class="x" data-act="delSupply" ${d} aria-label="${esc(x.t)} 지우기">×</button></div>`;
+}
+function supplySheet(it, focus) {
+  const list = supplyList(), item = it && {...it}, lastG = Object.keys(ui.open).filter(k => k.startsWith('spl_') && ui.open[k]).map(k => k.slice(4)).pop();
+  const v0 = item || {g: lastG || Object.keys(SUPPLIES)[0], t: '', w: 'b', price: '', paid: ''};
+  const F = {
+    t: fieldHtml({n:'t', l:'이름', req:1, ph:'예) 온습도계'}, v0.t),
+    won: fieldHtml({n:'price', l:'금액', type:'won', ph:'0'}, v0.price) + fieldHtml({n:'paid', l:'실제 구매금액', type:'won', ph:'0'}, v0.paid).replace(/<\/div>$/, '<button type="button" class="linkbtn" data-act="sameWon">금액과 똑같이 샀어요</button></div>'),
+    etc: fieldHtml({n:'g', l:'분류', type:'select', opts: supplyGroups(list)}, v0.g) + fieldHtml({n:'w', l:'언제 살까요', type:'radio', opts: Object.values(SUPPLY_WHEN)}, SUPPLY_WHEN[v0.w]),
+  };
+  openSheet({
+    title: item ? item.t : '육아용품 추가', edit: !!item, ok: item ? '저장' : '추가',
+    body: item ? F.won + F.t + F.etc : F.t + F.won + F.etc,
+    onSubmit: v => {
+      const n = {t: v.t.trim() || v0.t, g: v.g, w: v.w === SUPPLY_WHEN.l ? 'l' : 'b', price: wonNum(v.price), paid: wonNum(v.paid)};
+      if (!item) { if (!n.t) return; state.supplies.push({id: uid(), ...n, done: n.paid !== ''}); ui.open['spl_' + n.g] = true; save('supplies'); return; }
+      const p = changes(item, n); if (!Object.keys(p).length) return;
+      if (item.paid === '' && n.paid !== '' && !item.done) { p.done = true; toast(`${n.t} 샀어요`); } // 실제 금액을 적으면 산 것으로
+      if (p.g) ui.open['spl_' + p.g] = true;
+      putSupply(item, p); Object.assign(item, p);
+    },
+    onDelete: item ? () => removeSupply(item) : null,
+  });
+  if (focus) { const el = $('#sheetForm').querySelector(`[name="${focus}"]`); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
+function removeSupply(it) { state[it.f] = state[it.f].filter(x => x.id !== it.id); dropDup(it); }
+// 금액 칸: 적는 동안 쉼표를 넣고 커서는 제자리에
+document.addEventListener('input', e => {
+  const el = e.target; if (!el.matches || !el.matches('[data-won]')) return;
+  const back = el.value.slice(el.selectionEnd ?? el.value.length).replace(/[^0-9]/g, '').length, s = comma(wonNum(el.value));
+  let i = s.length; for (let n = back; n > 0 && i > 0; i--) if (s[i - 1] !== ',') n--;
+  el.value = s; try { el.setSelectionRange(i, i); } catch (x) {}
+});
+
 function checklistCard(title, field, grouped) {
-  const items = state[field];
+  const items = state[field].filter(x => !grouped || x.g !== SUPPLY_OLD); // 아기 용품은 육아용품 체크리스트에서 보여요
   const done = items.filter(x => x.done).length;
   let h = `<div class="card">${cardHead(title, `${done}/${items.length}`, addBtn('addCheck', '+ 추가', `data-f="${field}"`))}`;
   const groups = grouped ? [...new Set(items.map(x => x.g))] : [''], all = ui.open['done_' + field];
@@ -1543,6 +1693,13 @@ const ACT = {
       onDelete: () => { state[d.f] = state[d.f].filter(x => x.id !== d.id); save(d.f); }});
   },
   addAsk() { openSheet({title: '물어볼 것', body: fieldHtml({n:'t', l:'내용', req:1, ph:'예) 여행 가도 되는지'}), ok: '추가', onSubmit: v => { state.asks.push({id: uid(), t: v.t, done: false}); save('asks'); }}); },
+  addSupply() { supplySheet(); },
+  editSupply(d) { const it = supplyItem(d); if (it) supplySheet(it, d.k); },
+  toggleSupply(d) { const it = supplyItem(d); if (it) putSupply(it, {done: !it.done}); },
+  delSupply(d) { const it = supplyItem(d); if (it && confirm(`'${it.t}' 항목을 지울까요?`)) removeSupply(it); },
+  sameWon() { const f = $('#sheetForm'), a = f.querySelector('[name=price]'), b = f.querySelector('[name=paid]'); if (a.value) b.value = a.value; else { toast('금액을 먼저 적어 주세요'); a.focus(); } },
+  supplyAll() { const gs = supplyList().map(x => 'spl_' + x.g), on = !gs.every(k => ui.open[k]); gs.forEach(k => { ui.open[k] = on; }); render(); },
+  supplyInfo() { openSheet({title: '목록 참고한 곳', view: true, ok: '확인', body: `<div class="note">아래 자료를 읽고 고른 목록이에요. 집마다 다르니 필요 없는 것은 지우세요. 베개, 이불, 범퍼는 아기 잠자리에 두지 말라는 안내가 있어서 넣지 않았어요.</div><div class="srcs" style="margin-bottom:14px">${SUPPLY_SOURCES.map(([t, x, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener" data-act="noop">${t}<span>${x}</span></a>`).join('')}</div>`}); },
   toggleGuide(d) { if (state.guide[d.k]) delete state.guide[d.k]; else state.guide[d.k] = ymd(new Date()); save('guide'); },
   suggest() {
     const have = new Set(state.preChecks.map(x => x.t));
@@ -1569,7 +1726,7 @@ const ACT = {
   delCheck(d) { const it = state[d.f].find(x => x.id === d.id); if (it && confirm(`'${it.t}' 항목을 지울까요?`)) { state[d.f] = state[d.f].filter(x => x.id !== d.id); save(d.f); } },
   addCheck(d) {
     const grouped = d.f === 'preChecks';
-    const groups = grouped ? [...new Set(state[d.f].map(x => x.g))] : [];
+    const groups = grouped ? [...new Set(state[d.f].map(x => x.g))].filter(g => g !== SUPPLY_OLD) : [];
     openSheet({
       title: '항목 추가',
       body: (grouped ? fieldHtml({n:'g', l:'분류', type:'select', opts: groups.length ? groups : ['기타']}, groups[0]) : '') + fieldHtml({n:'t', l:'내용', req:1}),
@@ -1713,6 +1870,10 @@ setInterval(() => {
   const n = $('#nurseTime'), nl = n && logs.find(l => l.type === 'feed' && l.run); if (nl) n.textContent = secs(Date.now() - nl.t);
 }, 1000);
 setInterval(() => { if ($('#sheet').classList.contains('hidden')) render(); }, 60000);
+
+// 육아용품 총액이 머리글 바로 아래에 붙어 있게
+const setHd = () => document.documentElement.style.setProperty('--hd', document.querySelector('header').offsetHeight - 1 + 'px');
+setHd(); window.addEventListener('resize', setHd); if (window.ResizeObserver) new ResizeObserver(setHd).observe(document.querySelector('header'));
 
 // ===== 시작 =====
 store.load();
