@@ -655,7 +655,7 @@ const store = {
       if (b.v !== '' && b.v !== a.v) diff.push(`${ONE_NAME[f]}: 가져온 값은 ${b.v}, 지금 보이는 값은 ${a.v}`);
       delete R[f + '/'];
     }
-    const n = Object.keys(R).filter(k => !this.recs[k] && R[k].v !== null).length;
+    const n = Object.keys(R).filter(k => (!this.recs[k] || (k.startsWith('supplies/') && this.recs[k].u === 1 && R[k].u > 1)) && R[k].v !== null).length;
     if (diff.length) LS.set('babynote_notice', diff);
     this.merge(R); this.commit('main', ...this.months());
     return n;
