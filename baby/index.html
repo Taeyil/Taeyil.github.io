@@ -125,6 +125,12 @@ main{padding:0 16px 48px;max-width:560px;margin:0 auto;display:flex;flex-directi
 .sup-row .t .pill{margin-left:6px;font-size:11px;padding:2px 7px;vertical-align:1px;white-space:nowrap}
 .sup-row .t .qty{font-size:12.5px;color:var(--sub);margin-left:6px}
 .sup-row .x{padding:4px 2px 8px 10px}
+.sup-prod{display:block;width:100%;border:0;background:none;padding:2px 0 3px;text-align:left;font-size:13.5px;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.sup-prod b{font-weight:700;margin-right:5px}
+.sup-prod .pill{font-size:11px;padding:2px 7px;vertical-align:1px;white-space:nowrap}
+.sup-prod span + .pill{margin-left:6px}
+.half{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.half .field{min-width:0}
 .won-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .won-btn{border:1px solid var(--line);background:#fcfaf8;border-radius:10px;padding:7px 10px;font-size:13px;color:var(--sub);white-space:nowrap}
 .won-btn b{color:var(--ink);font-weight:700;margin-left:3px}
@@ -383,6 +389,7 @@ const SUPPLIES = {
   '놀이·이유식': [['pacifier', '공갈젖꼭지', 'l'], ['toy', '딸랑이·장난감', 'l'], ['playmat', '놀이 매트', 'l', '2~3개월쯤'], ['teether', '치발기', 'l', '4~6개월쯤'], ['spoon', '이유식 그릇·숟가락', 'l', '4~6개월쯤'], ['chair', '이유식 의자', 'l', '4~6개월쯤']],
 };
 const SUPPLY_ETC = '기타', SUPPLY_WHEN = {b: '출산 전', l: '나중에'};
+const SUPPLY_COND = {'': '미정', n: '새제품', u: '중고'}; // brand 브랜드, model 제품명, cond 상태는 적었을 때만 기록에 생김 (기본 값에는 넣지 않음)
 const SUPPLY_DEF = {}; // 번호 → {v: 처음 값, q: 덧붙임}
 for (const g in SUPPLIES) for (const [k, t, w, q] of SUPPLIES[g]) SUPPLY_DEF['d-' + k] = {v: {g, t, w, done: false, price: '', paid: ''}, q};
 // 전에 준비 체크리스트의 '아기 용품'에 넣은 것은 그 기록 그대로 육아용품에 모아 보여요. 같은 물건이면 미리 넣은 쪽을 숨김
@@ -1228,7 +1235,7 @@ function renderPre() {
 // 화면에 보일 목록. f 는 기록이 들어 있는 곳(supplies, 또는 전에 준비 체크리스트에 넣은 preChecks), dup 은 그 때문에 숨긴 기본 항목
 function supplyList() {
   const old = state.preChecks.filter(x => x.g === SUPPLY_OLD), hide = {}, rest = [];
-  const val = (x, d) => ({id: x.id, t: x.t, w: x.w || d.w || 'b', done: !!x.done, price: x.price ?? '', paid: x.paid ?? ''});
+  const val = (x, d) => ({id: x.id, t: x.t, w: x.w || d.w || 'b', done: !!x.done, price: x.price ?? '', paid: x.paid ?? '', brand: x.brand || '', model: x.model || '', cond: x.cond || ''});
   for (const x of old) {
     const id = SUPPLY_SAME[x.t], r = id && store.recs['supplies/' + id];
     if (r && r.v && r.u === 1 && !hide[id]) hide[id] = x; else rest.push(x);
@@ -1268,25 +1275,28 @@ function supplyCard() {
   return h + `<div class="links">${groups.length ? `<button class="linkbtn" data-act="supplyAll">${open ? '모두 접기' : '모두 펼치기'}</button>` : ''}<button class="linkbtn gray" data-act="supplyInfo">목록 참고한 곳</button></div></div>`;
 }
 function supplyRow(x) {
-  const d = `data-f="${x.f}" data-id="${x.id}"`;
-  const won = (k, l) => `<button class="won-btn ${k}" data-act="editSupply" data-k="${k}" ${d}>${x[k] === '' ? l + ' 적기' : `${k === 'paid' ? '실제' : l}<b>${comma(x[k])}원</b>`}</button>`;
+  const d = `data-f="${x.f}" data-id="${x.id}"`, named = x.brand || x.model;
+  const won = (k, l) => `<button class="won-btn ${k}" data-act="editSupply" data-k="${k}" ${d}>${x[k] === '' ? '+ ' + l : `${k === 'paid' ? '실제' : l}<b>${comma(x[k])}원</b>`}</button>`;
   return `<div class="row sup-row ${x.done ? 'done' : ''}">${chk(x.done, 'toggleSupply', `${d} aria-label="${esc(x.t)} 샀어요"`)}
     <div class="main"><div class="t" data-act="editSupply" ${d}>${esc(x.t)}${x.q ? `<span class="qty">${esc(x.q)}</span>` : ''}${x.done ? '' : `<span class="pill ${x.w === 'b' ? 'pink' : ''}">${SUPPLY_WHEN[x.w] || ''}</span>`}</div>
-    <div class="won-btns">${won('price', '금액')}${won('paid', '실제 금액')}</div></div><button class="x" data-act="delSupply" ${d} aria-label="${esc(x.t)} 지우기">×</button></div>`;
+    ${named || x.cond ? `<button class="sup-prod" data-act="editSupply" data-k="brand" ${d}>${named ? `<span>${x.brand ? `<b>${esc(x.brand)}</b>` : ''}${esc(x.model)}</span>` : ''}${x.cond ? `<span class="pill ${x.cond === 'u' ? 'amber' : 'blue'}">${SUPPLY_COND[x.cond] || ''}</span>` : ''}</button>` : ''}
+    <div class="won-btns">${won('price', '금액')}${won('paid', '실제 금액')}${named ? '' : `<button class="won-btn" data-act="editSupply" data-k="brand" ${d}>+ 제품</button>`}</div></div><button class="x" data-act="delSupply" ${d} aria-label="${esc(x.t)} 지우기">×</button></div>`;
 }
 function supplySheet(it, focus) {
   const list = supplyList(), item = it && {...it}, lastG = Object.keys(ui.open).filter(k => k.startsWith('spl_') && ui.open[k]).map(k => k.slice(4)).pop();
-  const v0 = item || {g: lastG || Object.keys(SUPPLIES)[0], t: '', w: 'b', price: '', paid: ''};
+  const v0 = item || {g: lastG || Object.keys(SUPPLIES)[0], t: '', w: 'b', price: '', paid: '', brand: '', model: '', cond: ''};
   const F = {
     t: fieldHtml({n:'t', l:'이름', req:1, ph:'예) 온습도계'}, v0.t),
     won: fieldHtml({n:'price', l:'금액', type:'won', ph:'0'}, v0.price) + fieldHtml({n:'paid', l:'실제 구매금액', type:'won', ph:'0'}, v0.paid).replace(/<\/div>$/, '<button type="button" class="linkbtn" data-act="sameWon">금액과 똑같이 샀어요</button></div>'),
+    prod: `<div class="half">${fieldHtml({n:'brand', l:'브랜드', ph:'선택'}, v0.brand)}${fieldHtml({n:'model', l:'제품명', ph:'선택'}, v0.model)}</div>` + fieldHtml({n:'cond', l:'상태', type:'radio', opts: Object.values(SUPPLY_COND)}, SUPPLY_COND[v0.cond]),
     etc: fieldHtml({n:'g', l:'분류', type:'select', opts: supplyGroups(list)}, v0.g) + fieldHtml({n:'w', l:'언제 살까요', type:'radio', opts: Object.values(SUPPLY_WHEN)}, SUPPLY_WHEN[v0.w]),
   };
   openSheet({
     title: item ? item.t : '육아용품 추가', edit: !!item, ok: item ? '저장' : '추가',
-    body: item ? F.won + F.t + F.etc : F.t + F.won + F.etc,
+    body: item ? F.won + F.prod + F.t + F.etc : F.t + F.prod + F.won + F.etc,
     onSubmit: v => {
-      const n = {t: v.t.trim() || v0.t, g: v.g, w: v.w === SUPPLY_WHEN.l ? 'l' : 'b', price: wonNum(v.price), paid: wonNum(v.paid)};
+      const n = {t: v.t.trim() || v0.t, g: v.g, w: v.w === SUPPLY_WHEN.l ? 'l' : 'b', price: wonNum(v.price), paid: wonNum(v.paid),
+        brand: v.brand.trim(), model: v.model.trim(), cond: Object.keys(SUPPLY_COND).find(k => SUPPLY_COND[k] === v.cond) || ''};
       if (!item) { if (!n.t) return; state.supplies.push({id: uid(), ...n, done: n.paid !== ''}); ui.open['spl_' + n.g] = true; save('supplies'); return; }
       const p = changes(item, n); if (!Object.keys(p).length) return;
       if (item.paid === '' && n.paid !== '' && !item.done) { p.done = true; toast(`${n.t} 샀어요`); } // 실제 금액을 적으면 산 것으로
